@@ -1,3 +1,37 @@
+# Tinta Ganesha — Simulasi Kampus ITB
+
+**Peta 3D kampus ITB Ganesha dalam ukuran asli, dengan simulasi kehidupan kampus sehari-hari.**
+Semua gedung dari OpenStreetMap berdiri di tempat dan tapak aslinya; Aula Barat, Aula Timur, Labtek,
+Masjid Salman dan Sasana Budaya Ganesha punya model rinci. Sekitar 2.400 orang (mahasiswa, dosen,
+tenaga kependidikan, pengunjung, satpam) datang dari jalan-jalan kota, kuliah di Labtek dan GKU, makan
+siang di kantin, salat di Salman, bersantai di taman, lalu pulang, berjalan di jaringan jalan setapak OSM.
+
+- Jalankan: `pnpm install`, lalu `pnpm dev` dan buka halaman utamanya.
+- Skala: 1 m sama panjang ke segala arah; orang 1,7 m; satu lantai gedung kampus 4 m, rumah 3,2 m.
+- Dua cara melihat. **Peta**: diputar 360°, dimiringkan dari 1° (hampir mendatar) sampai 90° (tegak lurus),
+  zoom 0,45–60×. **Jalan kaki**: kamera perspektif setinggi mata (1,6 m), masuk dari gerbang Jl. Ganesha,
+  menabrak dinding gedung, dengan kota dan gunung (Tangkuban Parahu dkk.) di cakrawala; atau "lihat dari
+  mata" salah satu orang simulasi.
+- Kendali peta: seret untuk menggeser, klik kanan + seret untuk memutar, gulir untuk zoom, klik gedung atau
+  orang untuk info. Tombol: WASD/panah, Q/E putar, +/− zoom, spasi jeda, Home pandangan awal, Esc tutup,
+  V ganti ke jalan kaki. Jalan kaki: W/S/A/D, seret atau ←/→ menoleh, Shift lari. Di tablet: satu jari
+  geser, dua jari putar dan zoom; saat jalan kaki ada tuas di kiri bawah.
+- Kualitas grafis (menu Pengaturan, tersimpan di peramban): Hemat, Seimbang, Tinggi (supersampling 1,5×),
+  Ultra (2×). Garis tinta dijaga 0,7–4 piksel layar, jadi tidak pecah saat jauh dan tidak menggumpal saat dekat.
+- Sejarah gedung: `src/kampus/data/info.ts` (Aula Barat/Timur, Salman, Sabuga, Labtek Kembar, Labtek I, XV,
+  CAS/CADL/CIBE/CRCS, Campus Center, GKU, Perpustakaan, SBM, Galeri Soemardja), tiap entri dengan sumbernya.
+- Alamat bisa membawa keadaan awal: `?jam=12.30&hari=4&laju=300&gedung=Labtek%20V`
+  (`hari` 0 = Senin; `laju` 0/1/10/60/300) atau `?x=-65&y=-140&zoom=8&arah=30&sudut=35` (meter dari tengah kampus),
+  `?mode=jalan`, `?kualitas=tinggi`, `?menu=0` (tanpa menu pembuka), `?label=0`.
+- Data peta: `python3 alat-itb/kampus.py` membaca `referensi/osm/itb.osm` dan menulis `src/kampus/data/osm.ts`.
+- Kode: `src/kampus/` (data, jaringan jalan, model gedung, simulasi, halaman); tes di `test/kampus.test.ts`.
+
+Peta © kontributor OpenStreetMap (ODbL). Penggambar bergaya tinta dan modelnya berbasis Inkline Town
+oleh Sandro Maglione (Apache-2.0, lihat `NOTICE`); README asli Inkline Town ada di bawah ini.
+Permainan kota aslinya masih ada sebagai pustaka di `src/` dan di halaman `kota.html`.
+
+---
+
 # Inkline Town
 
 **A town-builder drawn in ink, played a term at a time.** You are the mayor

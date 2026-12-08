@@ -1,4 +1,4 @@
-import { Drawing, palette, square, type Vertex } from "./primitives.ts"
+import { Drawing, palette, square, type InkAsset, type Vertex } from "./primitives.ts"
 import { U } from "../../../game/world/iso.ts"
 
 export const hash = (x: number, y: number) => {
@@ -67,7 +67,7 @@ export function makeTree(
       if (face.color === 0xd9e5d7) face.color = 0xd3e0d3
       else if (face.color === 0xb3c7b4) face.color = 0xa9bfab
     }
-    return d.asset
+    return toScale(d.asset, u, v)
   }
   d.line(
     [
@@ -131,7 +131,19 @@ export function makeTree(
     })
     d.line(branch, 1, palette.ink, 0.35)
   }
-  return d.asset
+  return toScale(d.asset, u, v)
+}
+
+/**
+ * ITB: trees to the scale of a 1.7 m person (`itb-kit.ts`). The original trees stand about 2 m; these are
+ * drawn the same way and enlarged evenly about their foot (height and crown alike) to some 4 m when grown.
+ */
+const TREE_RISE = 1.9, TREE_SPREAD = 1.9
+function toScale(asset: InkAsset, u: number, v: number) {
+  const at = (p: Vertex): Vertex => [u + (p[0] - u) * TREE_SPREAD, v + (p[1] - v) * TREE_SPREAD, p[2] < 0 ? p[2] : p[2] * TREE_RISE]
+  for (const face of asset.faces) face.points = face.points.map(at)
+  for (const stroke of asset.strokes) stroke.points = stroke.points.map(at)
+  return asset
 }
 
 /** Layered angular rock, shared by natural deposits and the quarry face. */

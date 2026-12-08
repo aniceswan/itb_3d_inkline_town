@@ -6,9 +6,9 @@
  */
 import type { Locale } from "../i18n/index.ts"
 
-const KEY = "inkline-town/language"
+const KEY = "tinta-ganesha/language"
 /** Set for the one reload a change of language makes: the town in play was saved, and is to be carried on with. */
-const CARRY_KEY = "inkline-town/carry-on"
+const CARRY_KEY = "tinta-ganesha/carry-on"
 
 /** The language chosen before, or `null`: none yet, or the browser's storage cannot be read. */
 export const preferred = (store: Pick<Storage, "getItem">): string | null => {

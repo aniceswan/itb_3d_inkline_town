@@ -478,6 +478,11 @@ export const page = {
       winters: (n: number): string => `冬${n}回`,
       tip: (minutes: number, years: number): string => `1×で${minutes}分：${years}年間、2年目からは毎年の終わりに冬が来る`
     },
+    map: {
+      title: "地図",
+      label: { itb: "ITBキャンパス", island: "島" },
+      tip: { itb: "バンドンのITBガネーシャ・キャンパス（OpenStreetMapより）：道路、池、森", island: "シードから生まれる新しい島" }
+    },
     richness: {
       title: "豊かさ",
       coins: (n: number): string => `初期金貨${n}枚`

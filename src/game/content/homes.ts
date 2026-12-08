@@ -30,9 +30,9 @@ export const home = {
   half: 5,
   cost: { coins: 15, materials: { planks: 1 } } as Kind["cost"],
   tiers: {
-    1: { residents: 4, tax: 2.5, height: 24, needs: ["food"], appeal: -100, rise: { coins: 0, materials: {} } },
-    2: { residents: 8, tax: 5, height: 46, needs: ["bread", "cloth", "faith"], appeal: 5, rise: { coins: 35, materials: { planks: 4, stone: 2 } } },
-    3: { residents: 12, tax: 7, height: 68, needs: ["bread", "cloth", "faith", "furniture"], appeal: 12, rise: { coins: 45, materials: { planks: 4, stone: 4, tools: 1, furniture: 2 } } }
+    1: { residents: 4, tax: 2.5, height: 33, needs: ["food"], appeal: -100, rise: { coins: 0, materials: {} } },
+    2: { residents: 8, tax: 5, height: 63, needs: ["bread", "cloth", "faith"], appeal: 5, rise: { coins: 35, materials: { planks: 4, stone: 2 } } },
+    3: { residents: 12, tax: 7, height: 93, needs: ["bread", "cloth", "faith", "furniture"], appeal: 12, rise: { coins: 45, materials: { planks: 4, stone: 4, tools: 1, furniture: 2 } } }
   } satisfies Record<Tier, HomeTier> as Readonly<Record<Tier, HomeTier>>,
   /** A resident moves in (or out) this often. */
   settle: Clock.duration(step, 3).steps,

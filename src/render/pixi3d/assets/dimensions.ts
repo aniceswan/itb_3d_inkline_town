@@ -3,7 +3,8 @@ import type { KindId } from "../../../game/content/index.ts"
 /** Authored vertical pixels. Walkers stay 17 units tall including their cap.
  * Floors, openings and furniture share a human reference; towers do not. */
 export const human = { door: 20, floor: 22, publicFloor: 25, seat: 4.5, worktop: 8 } as const
-export const residentialHeight = (tier: 1 | 2 | 3) => 24 + (tier - 1) * human.floor
+/** A home's eave: a 30 cm plinth and 3 m storeys (see `itb-homes.ts`). */
+export const residentialHeight = (tier: 1 | 2 | 3) => 3 + tier * 30
 
 /** Enclosed shells only. Plot sizes and simulation rules are independent. */
 const heights: Partial<Record<KindId, number>> = {

@@ -32,9 +32,30 @@ function face(material: FlatMaterial) {
 export function sizeFaces(renderer: Renderer, view: View3D, target?: RenderTexture) {
   const resolution = target?.source.resolution ?? renderer.resolution
   const width = view.width * view.camera.viewport.width * resolution, height = view.height * view.camera.viewport.height * resolution
+  if (height !== screen[0] || resolution !== screenResolution) {
+    screen = [height, screen[1], screen[2], screen[3]]
+    screenResolution = resolution
+    sendScreen()
+  }
   if (width === pixels[0] && height === pixels[1]) return
   pixels = [width, height]
   for (const material of faces) material.data.facePixels = pixels
+}
+/** Strokes: [view height in pixels, fewest pixels, most pixels, on]; off by default (strokes keep their world width). */
+let screen: [number, number, number, number] = [1, 1, 1e9, 0]
+let screenResolution = 1
+/** CSS pixels a stroke is held between, or null to let strokes keep their world width (the town). */
+let strokeLimits: readonly [number, number] | null = null
+const lines = new Set<FlatMaterial>()
+function sendScreen() {
+  const r = screenResolution
+  screen = strokeLimits ? [screen[0], strokeLimits[0] * r, strokeLimits[1] * r, 1] : [screen[0], 1, 1e9, 0]
+  for (const material of lines) material.data.lineScreen = [...screen]
+}
+/** Holds every stroke between `fewest` and `most` CSS pixels across (null: strokes keep their world width). */
+export function holdStrokes(limits: readonly [number, number] | null) {
+  strokeLimits = limits
+  sendScreen()
 }
 /** Draws `view` on the canvas, or into `options.target`. Draw every picture through here (or after `sizeFaces`), so its faces sit behind their ink. */
 export function draw(renderer: Renderer, view: View3D, options: { target?: RenderTexture; clear?: boolean; clearColor?: [number, number, number, number] } = {}) {
@@ -44,6 +65,7 @@ export function draw(renderer: Renderer, view: View3D, options: { target?: Rende
 /** Destroys a material `partMaterial` or `copyMaterial` made. */
 export function releaseMaterial(material: FlatMaterial) {
   faces.delete(material)
+  lines.delete(material)
   material.destroy()
 }
 
@@ -60,6 +82,8 @@ export function partMaterial(part: InkPart, surface: boolean): FlatMaterial {
   if (ribbon(part.role)) {
     material.data.lineWidth = part.width
     material.data.lineAlpha = part.opacity
+    material.data.lineScreen = [screen[0], screen[1], screen[2], screen[3]]
+    lines.add(material)
   }
   if (surface && part.role === "fill") {
     material.data.surfaceGlass = Number(GLASS.includes(part.color))

@@ -219,10 +219,24 @@ export class GameScene {
     const rect = this.canvas.getBoundingClientRect()
     this.zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor)
   }
+  /** Where the camera comes home to: the middle of the town hall (on an island, the middle of the map; see `setHome`). */
+  private home = { x: GRID / 2, y: GRID / 2 }
+  /**
+   * The town hall's middle, as the land is drawn. A camera still looking at the old home (a town just founded,
+   * the page just opened) follows it there; one the player has moved stays where it is.
+   */
+  setHome(x: number, y: number) {
+    if (x === this.home.x && y === this.home.y) return
+    const atHome = Math.abs(this.target.x - this.home.x * floorScale) < 1e-6 && Math.abs(this.target.z - this.home.y * floorScale) < 1e-6
+    this.home = { x, y }
+    if (!atHome) return
+    this.target.set(x * floorScale, 0, y * floorScale)
+    this.placeCamera()
+  }
   resetCamera() {
     this.heading = Math.PI / 4
     this.elevation = Math.PI / 6
-    this.target.set((GRID / 2) * floorScale, 0, (GRID / 2) * floorScale)
+    this.target.set(this.home.x * floorScale, 0, this.home.y * floorScale)
     this.camera.zoom = innerWidth >= 1000 ? 1 : 0.65
     this.placeCamera()
   }

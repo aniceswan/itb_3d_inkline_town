@@ -470,6 +470,11 @@ export const page = {
       winters: (n: number): string => `${n} winters`,
       tip: (minutes: number, years: number): string => `${minutes} minutes at 1×: ${years} years, a winter at the end of each after the first`
     },
+    map: {
+      title: "map",
+      label: { itb: "ITB campus", island: "island" },
+      tip: { itb: "The ITB Ganesha campus in Bandung, from OpenStreetMap: its streets laid, its ponds and woods", island: "A new island from the seed" }
+    },
     richness: {
       title: "richness",
       coins: (n: number): string => `${n} coins to start`

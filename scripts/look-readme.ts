@@ -28,7 +28,7 @@ const page = await browser.newPage({ viewport: { width, height }, deviceScaleFac
 page.on("pageerror", (e) => errors.push(e.message))
 await page.clock.install()
 await page.goto(process.env.GAME_BASE_URL ?? "http://127.0.0.1:5232")
-await page.evaluate((text) => localStorage.setItem("inkline-town/save/manual", text), save)
+await page.evaluate((text) => localStorage.setItem("tinta-ganesha/save/manual", text), save)
 await page.reload()
 const run = (ms: number) => page.clock.runFor(ms)
 const until = async (test: () => Promise<boolean>) => { for (let i = 0; i < 400 && !(await test()); i++) await run(50) }

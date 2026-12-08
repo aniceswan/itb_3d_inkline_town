@@ -6,6 +6,8 @@ import { isWorkshop, makeWorkshop, workshopSmokeOrigin, townHallEntrance } from 
 import { isTradeYard, makeTradeYard, tradeSmokeOrigin, tradeEntrance, millHoist } from "./trades.ts"
 import { chapelPorch, hayBands, isRuralDoor, lumberRack, nursery, ruralEntrance, ruralNotes, sheepTrough } from "./rural.ts"
 import { makeCarpenter } from "./carpenter.ts"
+import { AULA, LABTEK, makeAulaBarat, makeLabtek } from "./itb.ts"
+import { itbDimensions, itbMakers, itbSmokeOrigin, makeMerahPutih, makeTurbine } from "./itb-campus.ts"
 import { human, shellDimensions } from "./dimensions.ts"
 import { en } from "../../../i18n/index.ts"
 
@@ -45,6 +47,12 @@ export interface BuildingOptions {
   motion?: boolean
 }
 export function makeBuilding(id: KindId, options: BuildingOptions = {}) {
+  // ITB: the campus's buildings (itb.ts, itb-campus.ts); quarry, mine, sawmill and smithy keep their working
+  // yards below, under campus roofs. The original branches stay for reference.
+  if ((id as KindId) === "townhall") return makeAulaBarat(options)
+  if ((id as KindId) === "warehouse") return makeLabtek(options)
+  const itb = itbMakers[id]
+  if (itb) return itb(options)
   if (id === "carpenter") return makeCarpenter(options)
   if (isWorkshop(id)) return makeWorkshop(id, options)
   if (isTradeYard(id)) return makeTradeYard(id, options)
@@ -210,6 +218,7 @@ export function makeBuilding(id: KindId, options: BuildingOptions = {}) {
 
 /** Shared by catalogue geometry and working-building emitters. Open yards have no flue. */
 export function buildingSmokeOrigin(id: KindId, doors?: BuildingOptions["doors"]): Vertex | null {
+  if (isItb(id)) return itbSmokeOrigin(id, doors)
   if (id === "carpenter") return null
   if (isWorkshop(id)) return workshopSmokeOrigin(id, doors)
   if (isTradeYard(id)) return tradeSmokeOrigin(id, doors)
@@ -221,6 +230,11 @@ export function buildingSmokeOrigin(id: KindId, doors?: BuildingOptions["doors"]
 
 /** Presentation dimensions stay separate from simulation footprints and content costs. */
 export function buildingDimensions(id: KindId) {
+  // ITB models (itb.ts, itb-campus.ts): scaffolding, fire and wear follow their own bodies
+  if ((id as KindId) === "townhall") return AULA
+  if ((id as KindId) === "warehouse") return LABTEK
+  const itb = itbDimensions[id]
+  if (itb) return itb
   if (id === "carpenter") return { half: 13.5 * U, height: 28, top: 38 }
   if (isTradeYard(id)) return {
     half: (id === "warehouse" ? 21 : 13.5) * U,
@@ -443,7 +457,14 @@ function drawSails(d: Drawing, a: number, H: number, wave: number) {
     1
   )
 }
+/** The campus's buildings: drawn by `itb.ts` and `itb-campus.ts`, with their own construction scaffold. */
+export const isItb = (id: KindId) => id === "townhall" || id === "warehouse" || itbMakers[id] !== undefined
+
+/** The mill's moving part: on the campus, a wind turbine's rotor. */
 export function makeSails() {
+  return makeTurbine()
+}
+export function inklineSails() {
   const d = new Drawing("mill-sails", "Mill sails", "")
   const a = kinds.mill.half * U,
     H = kinds.mill.stories * 32
@@ -457,7 +478,11 @@ export function makeSails() {
   })
   return d.asset
 }
-export function makeFlag(id: KindId) {
+/** A moving flag: on the campus, the merah putih. */
+export function makeFlag(_id: KindId) {
+  return makeMerahPutih()
+}
+export function inklineFlag(id: KindId) {
   const d = new Drawing("flag-" + id, "Flag", ""),
     delta = 11 / 64
   d.face(

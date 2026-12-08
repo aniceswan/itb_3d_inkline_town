@@ -89,7 +89,7 @@ try {
     await menu.getByRole("menuitemradio",{name:languageName(to),exact:true}).click()
     await page.waitForFunction(tag=>document.documentElement.lang===tag&&"town" in window&&!window.town.interaction.founding&&window.town.shown.town.stats!==null,to)
     await reads(page,t,`chosen ${to}`)
-    assert.equal(await page.evaluate(()=>localStorage.getItem("inkline-town/language")),to,"the choice is kept for the next visit")
+    assert.equal(await page.evaluate(()=>localStorage.getItem("tinta-ganesha/language")),to,"the choice is kept for the next visit")
     assert.equal(await page.locator(".dialog.open").count(),0,`${to}: no charter is asked for: the town is carried on with`)
     assert.equal(await page.locator(".language-menu.open").count(),0)
     const back=await page.evaluate(()=>{const s=window.town.snapshot();return{entities:s.entities.filter(e=>["Town/Building","Town/House","Town/Road"].some(c=>c in e.components)).length,seed:s.resources["Town/Charter"].seed as number,step:s.resources["Town/Time"].step as number,view:window.town.view.view(),events:(s.resources["Town/Chronicle"].lines as ReadonlyArray<{readonly event:Event}>).map(l=>l.event),told:window.town.shown.town.stats!.chronicle.map(l=>l.text)}})

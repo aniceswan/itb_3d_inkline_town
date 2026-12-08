@@ -5,6 +5,7 @@ import { Drawing, square, type InkAsset } from "./primitives.ts"
 import { beam, block, iron, orient, post, roof, stone, wheel, wood } from "./workshops.ts"
 import type { BuildingOptions } from "./buildings.ts"
 import { civicBuilding } from "./civic.ts"
+import { itbDress } from "./itb-civic.ts"
 export { scaffoldAsset } from "./scaffolding.ts"
 
 const brick = [0xd99a7e, 0xc77d63, 0xb5654a] as const
@@ -18,6 +19,9 @@ export type DressedKind = (typeof dressed)[number]
 export const isDressed = (id: KindId): id is DressedKind => (dressed as ReadonlyArray<KindId>).includes(id)
 
 function dress(id: DressedKind, level: number, eave: number): InkAsset {
+  // ITB: what the upgrades add to the campus buildings (itb-civic.ts)
+  const itb = itbDress(id, level)
+  if (itb) return itb
   const d = new Drawing(`${id}-upgrade-${level}`, "Upgrade", "")
   switch (id) {
     case "townhall": {
@@ -94,7 +98,7 @@ export function dressedBuilding(id: DressedKind, level: number, base: InkAsset, 
     ...civicBuilding(level, { doors: doors ?? {}, plate: base.faces.some(f => f.points.every(p => p[2] < 0)) }), id: `${base.id}-${level}`
   }
   const raw = dress(id, level, eave)
-  const extra = id === "warehouse" || id === "bakery" ? orient(raw, doors) : raw
+  const extra = id === "warehouse" || id === "bakery" || itbDress(id, level) ? orient(raw, doors) : raw
   return { ...base, id: `${base.id}-${level}`, faces: [...base.faces, ...extra.faces], strokes: [...base.strokes, ...extra.strokes] }
 }
 const tops = new Map<string, number>()

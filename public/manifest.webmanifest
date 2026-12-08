@@ -1,0 +1,12 @@
+{
+  "name": "Tinta Ganesha — Simulasi Kampus ITB",
+  "short_name": "Tinta Ganesha",
+  "description": "Peta 3D kampus ITB Ganesha dalam ukuran asli dengan simulasi kehidupan kampus.",
+  "lang": "id",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#e4ebe6",
+  "theme_color": "#3d4943",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

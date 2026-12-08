@@ -89,7 +89,7 @@ try {
   facts.buildingPauseResume=true
   await page.locator(".panel .close").click()
   await page.getByRole("button",{name:"save",exact:true}).click()
-  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("inkline-town/save/manual")!))
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("tinta-ganesha/save/manual")!))
   await tool("bulldoze")
   await clickGrid(lt.x+1,lt.y+1,16)
   await page.waitForFunction(id=>!window.town.snapshot().entities.some(e=>e.id===id),lumber.id)
@@ -124,8 +124,8 @@ try {
   if (!existsSync(fixture)||stale) execFileSync(process.execPath,["scripts/balance.ts","--seeds","1","--from","3","--size","large","--land","rich","--term","45","--snapshot","20","--out",`${output}/fixture`],{stdio:"pipe"})
   const grown=JSON.parse(await readFile(fixture,"utf8"))
   await page.evaluate(save=>{
-    localStorage.removeItem("inkline-town/save/auto")
-    localStorage.setItem("inkline-town/save/manual",JSON.stringify({...save,savedAt:Date.now()}))
+    localStorage.removeItem("tinta-ganesha/save/auto")
+    localStorage.setItem("tinta-ganesha/save/manual",JSON.stringify({...save,savedAt:Date.now()}))
   },grown)
   await page.getByRole("button",{name:"load",exact:true}).click()
   await page.getByRole("button",{name:"Load without saving",exact:true}).click()
@@ -195,7 +195,7 @@ try {
   // A saved term that has ended still opens the existing reckoning UI.
   const ended=structuredClone(grown)
   ended.world.resources["Town/Fate"]={...ended.world.resources["Town/Fate"],state:"over",reason:"over",at:ended.world.resources["Town/Time"].step}
-  await page.evaluate(save=>localStorage.setItem("inkline-town/save/manual",JSON.stringify({...save,savedAt:Date.now()})),ended)
+  await page.evaluate(save=>localStorage.setItem("tinta-ganesha/save/manual",JSON.stringify({...save,savedAt:Date.now()})),ended)
   await page.getByRole("button",{name:"load",exact:true}).click()
   await page.getByRole("button",{name:"Load without saving",exact:true}).click()
   await page.getByRole("button",{name:"Next term",exact:true}).waitFor({state:"visible"})

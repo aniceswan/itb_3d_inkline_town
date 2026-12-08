@@ -47,7 +47,7 @@ test("live service upgrades retain their taller models and material bounds besid
     assert.equal(upgraded.effects?.height, upgradeHeights[id].eave)
     assert.equal(upgraded.effects?.state.snow, 1)
   }
-  for (const [id, height] of [["bakery", 26], ["weaver", 26], ["fishery", 24], ["carpenter", 28]] as const)
+  for (const [id, height] of [["bakery", 41], ["weaver", 37], ["fishery", 33], ["carpenter", 35]] as const)
     assert.equal(buildingHeight(id), height, `${id}: public height must follow the revised model`)
 })
 
@@ -59,7 +59,8 @@ test("workplace and civic upgrades stay inside their plots in every orientation 
     const plot = kinds[id].size * 8 * U + 1e-9
     const reach = (asset: InkAsset) => Math.max(...[...asset.faces.flatMap((f) => f.points), ...asset.strokes.flatMap((s) => s.points)].map((p) => Math.max(Math.abs(p[0]), Math.abs(p[1]))))
     assert.ok(reach(up) <= plot, `${id}/${level}: the upgrade reaches past its plot (${reach(up)} > ${plot})`)
-    assert.ok(up.faces.length + up.strokes.length > base.faces.length + base.strokes.length, `${id}/${level}: nothing is added`)
+    // a civic level is a new building (Sabuga, the Rectorate); every other upgrade adds to its own
+    if (id !== "townhall") assert.ok(up.faces.length + up.strokes.length > base.faces.length + base.strokes.length, `${id}/${level}: nothing is added`)
     assert.ok(buildingTop(id, level) >= buildingTop(id, 0), `${id}/${level}: its marker sinks`)
     const actualTop = Math.max(...up.faces.flatMap(f => f.points.map(p => p[2])), ...up.strokes.flatMap(s => s.points.map(p => p[2])))
     assert.ok(buildingTop(id, level) + 0.1 >= actualTop, `${id}/${level}: marker bounds miss geometry (${actualTop})`)
@@ -79,20 +80,6 @@ test("civic milestones have progressively taller silhouettes, road-facing entran
       assert.equal(Math.abs(u)>Math.abs(v)?u>0?"right":"backRight":v>0?"left":"backLeft",side)
       assert.equal(asset.effects?.height,buildingHeight("townhall",level))
       assert.equal(asset.effects?.state.snow,1)
-    }
-  }
-})
-
-test("guildhall clock faces are circular in world space on every tower wall", () => {
-  for (const side of Object.keys(noDoors)) {
-    const asset=buildingAsset("townhall",1,null,{...noDoors,[side]:true},1,{},1)
-    const clocks=asset.faces.filter(face=>face.color===0xf7f5e9)
-    assert.equal(clocks.length,4)
-    for (const face of clocks) {
-      const points=face.points.slice(0,-1).map(vertex3)
-      const center=mean(points)
-      const radius=length(sub(points[0]!,center))
-      assert.ok(points.every(p=>Math.abs(length(sub(p,center))-radius)<1e-8),`${side}: squashed clock face`)
     }
   }
 })

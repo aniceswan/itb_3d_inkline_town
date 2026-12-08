@@ -1,6 +1,8 @@
 import { U } from "../../../game/world/iso.ts"
 import { kinds } from "../../../game/content/index.ts"
 import { makeBuilding } from "./buildings.ts"
+import { FOOD_COURT, makeFoodCourt } from "./itb-civic.ts"
+import { makeSalman, SALMAN } from "./itb.ts"
 import { Drawing, palette, pale, sides, type InkAsset, type Side, type Vertex } from "./primitives.ts"
 
 export type ServiceKind = "market" | "chapel"
@@ -22,13 +24,17 @@ export interface UpgradeOptions {
 /** Presentation assets only. Service costs, unlocks and upgrade rules belong to the simulation. */
 export function serviceBuilding(kind: ServiceKind, tier: 1 | 2, options: UpgradeOptions = {}) {
   if (tier === 1) return makeBuilding(kind)
-  return kind === "market" ? marketHall(options) : church(options)
+  // ITB: the canteen becomes a food court, the prayer house Masjid Salman (itb-civic.ts, itb.ts)
+  if (kind === "market") return makeFoodCourt(options)
+  const salman = makeSalman(options)
+  salman.reference = { type: "building", kind: "chapel", tier: 2 }
+  return salman
 }
 
 /** Each upgrade's height to its eaves and to its highest point, for markers and surface effects. */
 export const upgradeHeights: Readonly<Record<ServiceKind, { readonly eave: number; readonly top: number }>> = {
-  market: { eave: 49, top: 63 },
-  chapel: { eave: 44, top: 125 }
+  market: { eave: FOOD_COURT.eave, top: FOOD_COURT.top },
+  chapel: { eave: SALMAN.height, top: SALMAN.top }
 }
 
 /** The sides each upgrade is drawn with its street fronts on: the market hall's arcades, the church's tower door. */

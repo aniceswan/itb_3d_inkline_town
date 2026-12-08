@@ -75,6 +75,8 @@ const from = Number(option("from", "0"))
 const size = option("size", "medium") as CharterValue["size"]
 const land = option("land", "fair") as CharterValue["land"]
 const term = Number(option("term", "60"))
+/** `--map itb`: the ITB Ganesha campus instead of an island. */
+const map = option("map", "island") as NonNullable<CharterValue["map"]>
 type Bot = "sensible" | "greedy" | "idle" | "crowded" | "uncovered" | "sprawl"
 const bots: ReadonlyArray<Bot> = ["sensible", "greedy", "idle", "crowded", "uncovered", "sprawl"]
 /** `--versus <bot>`: run another bot on the same seeds and compare. */
@@ -188,6 +190,8 @@ const read = (snapshot: Snapshot): World => {
       })
     if (c["Town/Storage"] && c["Town/Inventory"]) for (const g of goodIds) stock[g] = (stock[g] ?? 0) + c["Town/Inventory"].stock[g]
   }
+  const hall = buildings.find((b) => b.kind === "townhall")
+  if (hall) Object.assign(bearing, { x: hall.tile.x - 1, y: hall.tile.y - 1, middleX: hall.tile.x + 2, middleY: hall.tile.y + 2 })
   return {
     grid: { ...builder.value(), roads: roadPrint(builder.value()) },
     appeal: r["Town/Appeal"].cells,
@@ -225,7 +229,12 @@ const citizenHomeTarget = (w: World) => Math.ceil(Math.max(content.sizes[w.chart
 const sites = (w: World) => w.buildings.filter((b) => b.site).length + w.homes.length - w.homes.filter((h) => h.residents > 0 || h.tier > 1).length
 
 const sourceUse: Record<string, Use> = { tree: "tree", stone: "rock", ore: "rock", water: "water", field: "empty" }
-const middle = GRID / 2
+/**
+ * The bot's bearings: its street plan and "the middle" follow the town hall (on an island it stands
+ * mid-grid, so this is the grid's middle and lanes every fourth cell from 1; on the ITB campus map the
+ * hall, Aula Barat, stands to the south). Set from the hall as each snapshot is read.
+ */
+const bearing = { x: 29, y: 29, middleX: GRID / 2, middleY: GRID / 2 }
 
 /** How good a spot is for a kind: how much of what it works lies within reach (or 1 for anything else). */
 const score = (w: World, kind: Kind, tile: Tile): number => {
@@ -237,11 +246,14 @@ const score = (w: World, kind: Kind, tile: Tile): number => {
   return around(tile, g.radius).filter((c) => useAt(w.grid, c.x, c.y) === want && (want !== "rock" || w.ore.has(key(c.x, c.y)) === (g.source === "ore")) && !fished(c)).length
 }
 
+/** How much of its source a gatherer wants within reach before it is worth building. */
+const needed = (kind: Kind) => kind.gathers ? (kind.gathers.source === "tree" ? 8 : kind.gathers.source === "water" ? 4 : kind.gathers.source === "field" ? 0 : 2) : 0
+
 /** Where to put a kind: road at a door, room for it, and (for gatherers) the most to work, nearest the middle as a tiebreak. */
 const spotFor = (w: World, kind: Kind): Point | null => {
   const workersRoads = w.homes.map(home => ({ home, roads: reach(w.grid, doors(w.grid, home.tile)) }))
   let best: { cell: Point; value: number } | null = null
-  const needs = kind.gathers ? (kind.gathers.source === "tree" ? 8 : kind.gathers.source === "water" ? 4 : kind.gathers.source === "field" ? 0 : 2) : 0
+  const needs = needed(kind)
   for (let y = 0; y + kind.size <= GRID; y++) {
     for (let x = 0; x + kind.size <= GRID; x++) {
       const tile = { x, y, size: kind.size }
@@ -273,7 +285,7 @@ const spotFor = (w: World, kind: Kind): Point | null => {
         if (workers < kind.workers) continue
       }
       // Services go where they are needed, wherever that is; everything else as near the middle as it can.
-      const value = (kind.gathers || kind.plants ? s * 10 : 0) + dirty + amid * 2 - Math.hypot(x - middle, y - middle) / (risky !== null ? 4 : 1)
+      const value = (kind.gathers || kind.plants ? s * 10 : 0) + dirty + amid * 2 - Math.hypot(x - bearing.middleX, y - bearing.middleY) / (risky !== null ? 4 : 1)
       if (!best || value > best.value) best = { cell: { x, y }, value }
     }
   }
@@ -293,7 +305,7 @@ const homesAround = (w: World, tile: Tile, r: number) => w.homes.filter((h) => r
  * ring road around the town hall) is for roads, and everything else stands
  * in the blocks between them, three cells across.
  */
-const lane = (x: number, y: number) => x % 4 === 1 || y % 4 === 1
+const lane = (x: number, y: number) => (((x - bearing.x) % 4) + 4) % 4 === 0 || (((y - bearing.y) % 4) + 4) % 4 === 0
 const offPlan = (tile: Tile) => {
   for (let dy = 0; dy < tile.size; dy++) for (let dx = 0; dx < tile.size; dx++) if (lane(tile.x + dx, tile.y + dy)) return true
   return false
@@ -315,7 +327,7 @@ const homeSpots = (w: World, n: number, near?: Tile): Array<Point> => {
   }
   const industry = bot === "crowded" ? w.buildings.filter((b) => (kinds[b.kind].appeal?.value ?? 0) <= -2) : []
   const score = (c: Point) => {
-    const distance = Math.hypot(c.x - middle, c.y - middle)
+    const distance = Math.hypot(c.x - bearing.middleX, c.y - bearing.middleY)
     if (near) return ringOf(near, c.x, c.y)
     if (bot === "crowded") return industry.length > 0 ? Math.min(...industry.map((b) => ringOf(b.tile, c.x, c.y))) + distance / 20 : distance
     if (!zoned()) return distance
@@ -760,7 +772,7 @@ interface Row {
 const run = (seed: number) => {
   roading.clear()
   resting.clear()
-  const town = headless({ size, term, land, seed }, { rules, toast: (m) => { if (process.env.DEBUG) console.log("toast:", plain(en, say(en.notice, m))) } })
+  const town = headless({ size, term, land, seed, map }, { rules, toast: (m) => { if (process.env.DEBUG) console.log("toast:", plain(en, say(en.notice, m))) } })
   const step = town.run
 
   const rows: Array<Row> = []
@@ -788,6 +800,11 @@ const run = (seed: number) => {
     town.edit(...chosen)
     step(DECIDE)
     w = read(town.snapshot())
+    // `DUMP=<minute>`: print the town as letters at that minute (to see where a bot gets stuck on a map).
+    if (process.env.DUMP && t + DECIDE === Number(process.env.DUMP) * 60) {
+      const letter: Record<string, string> = { empty: ".", road: "=", tree: "t", rock: "o", water: "~", home: "h", building: "B", void: " " }
+      for (let y = 0; y < GRID; y++) console.log(Array.from({ length: GRID }, (_, x) => letter[useAt(w.grid, x, y)] ?? "?").join(""))
+    }
     if (w.fate.goalSince >= 0) longestGoalHold = Math.max(longestGoalHold, (w.tick - w.charter.founded - w.fate.goalSince) / 60)
     for (const r of w.ruins) ruined.add(r.id)
     if ((t + DECIDE) % 60 !== 0) continue

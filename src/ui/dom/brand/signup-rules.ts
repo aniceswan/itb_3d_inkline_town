@@ -5,7 +5,7 @@
  * - when it may show: never again once the player has signed up on this
  *   device, and not for a day after they closed it;
  * - what this device remembers of it, under its own key, apart from the saves
- *   (`inkline-town/save/*`): that the player signed up, or when they last closed it;
+ *   (`tinta-ganesha/save/*`): that the player signed up, or when they last closed it;
  * - the moment the town's first winter ends (the spring that starts year 3);
  * - sending the address: only from a typeonce.games address, the one origin
  *   the studio's endpoint answers. Anywhere else (`pnpm dev`, a preview) the
@@ -15,8 +15,8 @@
  * the game, and the page it was sent from.
  */
 
-/** Where this device remembers the sign-up: never under `inkline-town/save/`. */
-export const SIGNUP_KEY = "inkline-town/signup"
+/** Where this device remembers the sign-up: never under `tinta-ganesha/save/`. */
+export const SIGNUP_KEY = "tinta-ganesha/signup"
 /** How long a closed sign-up stays away. */
 export const SIGNUP_QUIET_MS = 24 * 60 * 60 * 1000
 

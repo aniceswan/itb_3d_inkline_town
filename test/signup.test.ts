@@ -68,12 +68,12 @@ const memoryStorage = () => {
 
 test("the sign-up keeps to its own key, away from the saves", () => {
   const { items, storage } = memoryStorage()
-  items.set("inkline-town/save/manual", "the town")
+  items.set("tinta-ganesha/save/manual", "the town")
   remember(storage, { closedAt: now })
-  assert.equal(SIGNUP_KEY, "inkline-town/signup")
-  assert.ok(!SIGNUP_KEY.startsWith("inkline-town/save/"))
-  assert.deepEqual([...items.keys()].sort(), ["inkline-town/save/manual", "inkline-town/signup"])
-  assert.equal(items.get("inkline-town/save/manual"), "the town")
+  assert.equal(SIGNUP_KEY, "tinta-ganesha/signup")
+  assert.ok(!SIGNUP_KEY.startsWith("tinta-ganesha/save/"))
+  assert.deepEqual([...items.keys()].sort(), ["tinta-ganesha/save/manual", "tinta-ganesha/signup"])
+  assert.equal(items.get("tinta-ganesha/save/manual"), "the town")
   assert.deepEqual(readMemory(storage), { closedAt: now })
   remember(storage, { signedUp: true })
   assert.deepEqual(readMemory(storage), { signedUp: true })

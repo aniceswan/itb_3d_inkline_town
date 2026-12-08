@@ -5,13 +5,13 @@ import { civicEave } from "./civic.ts"
 
 export function upgradeCatalogue(): InkAsset[] {
   const upgrades = ([
-    ["townhall", 1, "guildhall", "Guildhall", "A steep-roofed guild house with a tall clock tower, stone balcony, dormers and hanging guild banners."],
-    ["townhall", 2, "cityhall", "City hall", "A domed civic palace with lower wings, corner pavilions, a ceremonial stair and columned portico."],
-    ["warehouse", 1, "depot", "Depot", "A braced gantry spans the cargo apron, with its pulley and load inside the yard."],
-    ["bakery", 1, "ovenworks", "Ovenworks", "A second brick flue rises out of the bakehouse behind the open oven."],
+    ["townhall", 1, "guildhall", "Sabuga", "Sasana Budaya Ganesha: a fan-shaped hall behind a colonnade under one great tiled roof, a vault along its axis."],
+    ["townhall", 2, "cityhall", "Rectorate", "Three storeys of white walls and blue glass between fins, a columned portico and a stepped shingle crown."],
+    ["warehouse", 1, "depot", "Labtek loading dock", "A loading dock beside the Labtek: a canopy on steel posts over pallets of crates and a pallet truck."],
+    ["bakery", 1, "ovenworks", "Bakery with a second oven", "A second brick oven and its chimney beside the first, and racks of bread."],
     ["quarry", 1, "masonry", "Masonry", "A solid timber derrick and dressed blocks in an open stonecutting yard."],
-    ["farm", 1, "estate", "Estate", "A raised dovecote and open hay shelter occupy the farm's spare yard."],
-    ["firewatch", 1, "fire-brigade", "Fire brigade", "A hand pump and wheeled hose cart equip the existing bell lookout."]
+    ["farm", 1, "estate", "Farm with a saung", "A saung, the bamboo shelter where farmers rest, and more sheaves of rice."],
+    ["firewatch", 1, "fire-brigade", "Fire post with a pump", "A motor pump on a red cart and a hose reel beside the fire post."]
   ] as const).map(([kind, level, id, title, note]) => ({
     ...dressedBuilding(kind, level, makeBuilding(kind), buildingDimensions(kind).height),
     id, title, note, reference: { type: "none" } as const

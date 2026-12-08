@@ -12,9 +12,10 @@ import { Ops } from "@typeonce/ritmo"
 import * as Random from "@typeonce/ritmo/Random"
 import { Angle } from "@typeonce/ritmo-math"
 
-import { GROWN, type CharterValue } from "../content/index.ts"
+import { GROWN, kinds, type CharterValue } from "../content/index.ts"
 import { DIRS, key } from "./grid.ts"
 import { GRID, inside, type Point } from "./iso.ts"
+import { itbLand } from "./itb-map.ts"
 
 export interface Land {
   /** "1" for land, "0" for open water, by `key`. */
@@ -27,8 +28,9 @@ export interface Land {
   readonly rocks: ReadonlyArray<{ readonly cell: Point; readonly ore: boolean; readonly amount: number }>
 }
 
-/** The clearing around the town hall that nothing natural grows in. */
-const CLEARING = 7
+/** The town hall's plot (Aula Barat, 9×9 cells of 7 m) and the clearing around it that nothing natural grows in. */
+const HALL = kinds.townhall.size
+const CLEARING = HALL + 4
 
 
 /**
@@ -95,6 +97,7 @@ const shape = (random: Random.Random, radius: number): Array<boolean> => {
 }
 
 export const generate = (charter: CharterValue, rules: Rules = shippedRules): Land => {
+  if (charter.map === "itb") return itbLand(charter, rules)
   const random = Random.make(charter.seed)
   const richness = rules.lands[charter.land]
   const ground = shape(random, rules.sizes[charter.size].radius)
@@ -103,7 +106,7 @@ export const generate = (charter: CharterValue, rules: Rules = shippedRules): La
 
   const taken = new Set<number>()
   const centre = { x: GRID / 2, y: GRID / 2 }
-  const hall = { x: centre.x - 2, y: centre.y - 2 }
+  const hall = { x: centre.x - Math.floor(HALL / 2) - 1, y: centre.y - Math.floor(HALL / 2) - 1 }
   const near = (c: Point, r: number) => Ops.hypot(c.x + 0.5 - centre.x, c.y + 0.5 - centre.y) < r
   const onLand = (c: Point) => inside(c.x, c.y) && ground[key(c.x, c.y)]!
   const free = (c: Point) => onLand(c) && !taken.has(key(c.x, c.y)) && !near(c, CLEARING)
@@ -119,15 +122,16 @@ export const generate = (charter: CharterValue, rules: Rules = shippedRules): La
 
   // The town hall and a ring road around it. The ground a cell or two out from each side is cleared too, but no road
   // leads out: where the town grows is the mayor's first choice.
-  for (let dx = 0; dx < 3; dx++) for (let dy = 0; dy < 3; dy++) take({ x: hall.x + dx, y: hall.y + dy })
+  for (let dx = 0; dx < HALL; dx++) for (let dy = 0; dy < HALL; dy++) take({ x: hall.x + dx, y: hall.y + dy })
   const roads: Array<Point> = []
-  for (let x = hall.x - 1; x <= hall.x + 3; x++) {
-    for (let y = hall.y - 1; y <= hall.y + 3; y++) {
-      if (x === hall.x - 1 || x === hall.x + 3 || y === hall.y - 1 || y === hall.y + 3) roads.push({ x, y })
+  for (let x = hall.x - 1; x <= hall.x + HALL; x++) {
+    for (let y = hall.y - 1; y <= hall.y + HALL; y++) {
+      if (x === hall.x - 1 || x === hall.x + HALL || y === hall.y - 1 || y === hall.y + HALL) roads.push({ x, y })
     }
   }
   roads.forEach(take)
-  for (let i = 2; i <= 3; i++) [{ x: hall.x + 2 + i, y: hall.y + 1 }, { x: hall.x + 1, y: hall.y + 2 + i }, { x: hall.x - i, y: hall.y + 1 }, { x: hall.x + 1, y: hall.y - i }].forEach(take)
+  const mid = Math.floor(HALL / 2)
+  for (let i = 2; i <= 3; i++) [{ x: hall.x + HALL - 1 + i, y: hall.y + mid }, { x: hall.x + mid, y: hall.y + HALL - 1 + i }, { x: hall.x - i, y: hall.y + mid }, { x: hall.x + mid, y: hall.y - i }].forEach(take)
 
   // Lakes, the first not too far from the town.
   const water: Array<Point> = []

@@ -69,15 +69,15 @@ test("nothing saved", () => {
 
 test("a file that is not a save is unreadable", () => {
   const { storage, run } = setup()
-  storage.set("inkline-town/save/manual", "{ not json")
+  storage.set("tinta-ganesha/save/manual", "{ not json")
   assert.equal(failure(run(load("manual")))._tag, "Unreadable")
-  storage.set("inkline-town/save/manual", JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, slot: "manual" }))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, slot: "manual" }))
   assert.equal(failure(run(load("manual")))._tag, "Unreadable")
 })
 
 test("a save from another version is refused by name", () => {
   const { storage, run } = setup()
-  storage.set("inkline-town/save/manual", JSON.stringify({ format: SAVE_FORMAT, version: 1, slot: "manual", savedAt: 0, title: "", world: {} }))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ format: SAVE_FORMAT, version: 1, slot: "manual", savedAt: 0, title: "", world: {} }))
   const error = failure(run(load("manual")))
   assert.equal(error._tag, "WrongVersion")
 })
@@ -86,9 +86,9 @@ test("a world the simulation refuses leaves the town untouched", () => {
   const { town, storage, run } = setup()
   town.run(10)
   run(save("manual"))
-  const file = JSON.parse(storage.get("inkline-town/save/manual")!)
+  const file = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
   file.world.resources["Town/Treasury"] = { coins: "lots" }
-  storage.set("inkline-town/save/manual", JSON.stringify(file))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify(file))
   town.run(10)
   const before = JSON.stringify(town.snapshot())
   assert.equal(failure(run(load("manual")))._tag, "Rejected")
@@ -189,14 +189,14 @@ test("loading takes the newer of the mayor's save and the autosave", () => {
   run(save("manual"))
   town.run(20)
   run(save("auto"))
-  const auto = JSON.parse(storage.get("inkline-town/save/auto")!)
-  const manual = JSON.parse(storage.get("inkline-town/save/manual")!)
-  storage.set("inkline-town/save/manual", JSON.stringify({ ...manual, savedAt: 1000 }))
-  storage.set("inkline-town/save/auto", JSON.stringify({ ...auto, savedAt: 2000 }))
+  const auto = JSON.parse(storage.get("tinta-ganesha/save/auto")!)
+  const manual = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...manual, savedAt: 1000 }))
+  storage.set("tinta-ganesha/save/auto", JSON.stringify({ ...auto, savedAt: 2000 }))
   const loaded = run(loadLatest)
   assert.equal(loaded._tag, "Success")
   assert.equal((loaded as { success: { slot: string } }).success.slot, "auto")
-  storage.set("inkline-town/save/manual", JSON.stringify({ ...manual, savedAt: 3000 }))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...manual, savedAt: 3000 }))
   assert.equal((run(loadLatest) as { success: { slot: string } }).success.slot, "manual")
   assert.equal(run(read("auto"))._tag, "Success")
 })
@@ -205,9 +205,9 @@ test("a town saved before the guide loads, with the guide from its start", () =>
   const { town, storage, run } = setup()
   town.run(10)
   run(save("manual"))
-  const file = JSON.parse(storage.get("inkline-town/save/manual")!)
+  const file = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
   delete file.world.resources["Town/Guide"]
-  storage.set("inkline-town/save/manual", JSON.stringify({ ...file, version: 6 }))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...file, version: 6 }))
   assert.equal(run(load("manual"))._tag, "Success")
   assert.deepEqual(town.snapshot().resources["Town/Guide"], { done: [], off: false })
 })
@@ -216,10 +216,10 @@ test("a town saved complete, before terms followed one another, loads as a town 
   const { town, storage, run } = setup()
   town.run(10)
   run(save("manual"))
-  const file = JSON.parse(storage.get("inkline-town/save/manual")!)
+  const file = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
   const { term: _t, began: _b, rank: _r, ...fate } = file.world.resources["Town/Fate"]
   file.world.resources["Town/Fate"] = { ...fate, state: "won", reason: "The town is complete.", governing: false, won: -1 }
-  storage.set("inkline-town/save/manual", JSON.stringify({ ...file, version: 7 }))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...file, version: 7 }))
   assert.equal(run(load("manual"))._tag, "Success")
   const loaded = town.snapshot().resources["Town/Fate"]
   assert.equal(loaded.state, "playing")
@@ -234,10 +234,10 @@ test("a town saved mid-term, before ranks, loads as a hamlet", () => {
   const { town, storage, run } = setup()
   town.run(10)
   run(save("manual"))
-  const file = JSON.parse(storage.get("inkline-town/save/manual")!)
+  const file = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
   const { term: _t, began: _b, rank: _r, ...fate } = file.world.resources["Town/Fate"]
   file.world.resources["Town/Fate"] = { ...fate, governing: false, won: -1 }
-  storage.set("inkline-town/save/manual", JSON.stringify({ ...file, version: 7 }))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...file, version: 7 }))
   assert.equal(run(load("manual"))._tag, "Success")
   const loaded = town.snapshot().resources["Town/Fate"]
   assert.equal(loaded.state, "playing")
@@ -269,10 +269,10 @@ test("a town saved before furniture loads with none of it, and stores and market
   for (const k of ["market", "sawmill"]) assert(kinds.has(k), `no ${k} was built`)
   assert(before.entities.some((e) => e.components["Town/House"] && !e.components["Town/Site"]), "no home stands")
   run(save("manual"))
-  const file = JSON.parse(storage.get("inkline-town/save/manual")!)
+  const file = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
   const old = beforeFurniture(file.world) as typeof file.world
   assert.equal(JSON.stringify(old).includes("furniture"), false)
-  storage.set("inkline-town/save/manual", JSON.stringify({ ...file, version: 8, world: old }))
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...file, version: 8, world: old }))
   town.run(30)
   assert.equal(run(load("manual"))._tag, "Success")
   // With no furniture yet made, the carried town is the town as it was saved: furniture at its first price, too.
@@ -293,8 +293,8 @@ test("a finer home saved before homes paid to rise keeps its rebuilding", () => 
     for (const [i, e] of s.entities.filter((e) => e.components["Town/House"] && !e.components["Town/Site"]).entries()) e.components["Town/House"].tier = i === 0 ? 2 : 3
   })
   run(save("manual"))
-  const file = JSON.parse(storage.get("inkline-town/save/manual")!)
-  storage.set("inkline-town/save/manual", JSON.stringify({ ...file, version: 8, world: beforeFurniture(file.world) }))
+  const file = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
+  storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...file, version: 8, world: beforeFurniture(file.world) }))
   assert.equal(run(load("manual"))._tag, "Success")
   const rebuilt = town.snapshot().entities.filter((e) => e.components["Town/House"]).map((e) => [e.components["Town/House"].tier, e.components["Town/Rebuilt"]?.tier])
   assert.deepEqual(rebuilt.sort(), [[2, 2], [3, 3]])
@@ -304,7 +304,7 @@ test("a town saved when the chronicle was prose keeps its lines as they were wri
   const { town, storage, run } = setup()
   town.run(10)
   run(save("manual"))
-  const file = JSON.parse(storage.get("inkline-town/save/manual")!)
+  const file = JSON.parse(storage.get("tinta-ganesha/save/manual")!)
   // As version 11 saved it: each line of the chronicle in words, and the reason a term ended as its sentence.
   const lines = [
     { tick: 0, text: "Founded on medium, fair land, for a term of 60 minutes.", alarm: false, at: null },
@@ -314,7 +314,7 @@ test("a town saved when the chronicle was prose keeps its lines as they were wri
   for (const [said, reason] of Object.entries(ends)) {
     const fate = { ...file.world.resources["Town/Fate"], state: reason === "none" ? "playing" : reason === "over" ? "over" : "lost", reason: said }
     const world = { ...file.world, resources: { ...file.world.resources, "Town/Chronicle": { lines }, "Town/Fate": fate } }
-    storage.set("inkline-town/save/manual", JSON.stringify({ ...file, version: 11, world }))
+    storage.set("tinta-ganesha/save/manual", JSON.stringify({ ...file, version: 11, world }))
     assert.equal(run(load("manual"))._tag, "Success", said)
     const loaded = town.snapshot().resources
     assert.equal(loaded["Town/Fate"].reason, reason)

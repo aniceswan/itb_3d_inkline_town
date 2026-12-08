@@ -13,7 +13,7 @@ import { Clock, Context, Effect, Schema } from "effect"
 import { goodIds, landIds, sizeIds, TOWN_RANK, TRADE_LOAD } from "../game/content/index.ts"
 import { reasons, type Reason } from "../game/said.ts"
 
-export const SAVE_FORMAT = "inkline-town/save"
+export const SAVE_FORMAT = "tinta-ganesha/save"
 /**
  * 2: the charter's towns. 3: neighbourhoods and their dangers (desirability, crews, risks, wear, ruins,
  * winters). 4: parks and patrols. 5: the grudge over taxes, and where each piece of news happened.
@@ -152,7 +152,7 @@ const carryTo11 = (version: number, world: unknown): { resources: Record<string,
 
 export type Slot = "manual" | "auto"
 export const slots: ReadonlyArray<Slot> = ["manual", "auto"]
-const keyOf = (slot: Slot) => `inkline-town/save/${slot}`
+const keyOf = (slot: Slot) => `tinta-ganesha/save/${slot}`
 /** Where the first charter version kept its one save: the world alone, no envelope. */
 const LEGACY_KEY = "town/save/charter"
 
@@ -234,7 +234,7 @@ export const describe = (error: LoadError | StorageFailed | Unsaveable): Trouble
 export class Storage extends Context.Service<Storage, {
   readonly get: (key: string) => string | null
   readonly set: (key: string, value: string) => void
-}>()("inkline-town/Storage") {}
+}>()("tinta-ganesha/Storage") {}
 
 /** The town being saved and loaded. */
 export class World extends Context.Service<World, {
@@ -246,7 +246,7 @@ export class World extends Context.Service<World, {
   readonly title: () => string
   /** The same as data (see `About`), when the town has numbers to tell it by. */
   readonly about?: () => About | null
-}>()("inkline-town/World") {}
+}>()("tinta-ganesha/World") {}
 
 /** The browser's storage (which can throw: full, or blocked). */
 export const browserStorage = (store: globalThis.Storage): Storage["Service"] => ({

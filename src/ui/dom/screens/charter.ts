@@ -3,7 +3,7 @@
  * its richness; the land is drawn small as it would be founded. On the way
  * in, a town saved in this browser can be carried on instead.
  */
-import { defaultCharter, landIds, lands, sizeIds, sizes, TERMS, YEARS_PER_TERM, type CharterValue } from "../../../game/content/index.ts"
+import { defaultCharter, landIds, lands, mapIds, sizeIds, sizes, TERMS, YEARS_PER_TERM, type CharterValue } from "../../../game/content/index.ts"
 import type { Edit } from "../../../game/edits.ts"
 import type { Catalog } from "../../../i18n/index.ts"
 import { GRID } from "../../../game/world/iso.ts"
@@ -37,13 +37,15 @@ export const createCharter = (
 ) => {
   const said = t.page.charter
   const dialog = modal(el("div", "dialog"))
-  const choice: { -readonly [K in keyof CharterValue]: CharterValue[K] } = defaultCharter((Date.now() & 0x7fffffff) >>> 0)
+  const choice: { -readonly [K in keyof CharterValue]: CharterValue[K] } = { ...defaultCharter((Date.now() & 0x7fffffff) >>> 0), map: "itb" }
   /** The land a charter would found, drawn small: a dot a cell. */
   const drawLand = (canvas: HTMLCanvasElement) => {
     const land = generate(choice)
     const water = new Set(land.water.map((c) => c.y * GRID + c.x))
     const trees = new Set(land.trees.map((t) => t.cell.y * GRID + t.cell.x))
     const rocks = new Map(land.rocks.map((r) => [r.cell.y * GRID + r.cell.x, r.ore]))
+    const roads = new Set(land.roads.map((c) => c.y * GRID + c.x))
+    const hall = (x: number, y: number) => x >= land.hall.x && x < land.hall.x + 3 && y >= land.hall.y && y < land.hall.y + 3
     const scale = 3
     canvas.width = GRID * scale
     canvas.height = GRID * scale
@@ -53,7 +55,11 @@ export const createCharter = (
       for (let x = 0; x < GRID; x++) {
         const k = y * GRID + x
         if (land.mask[k] !== "1") continue
-        g.fillStyle = water.has(k)
+        g.fillStyle = hall(x, y)
+          ? "#3d4a44"
+          : roads.has(k)
+          ? "#c3c6bd"
+          : water.has(k)
           ? "#b9cfcb"
           : trees.has(k)
             ? "#9bb08a"
@@ -124,6 +130,16 @@ export const createCharter = (
       }
     }
     const refreshers = [
+      group(
+        said.map.title,
+        "pave",
+        mapIds,
+        (v) => said.map.label[v],
+        (v) => escapeHtml(said.map.tip[v]),
+        (v) => said.map.tip[v],
+        () => choice.map ?? "island",
+        (v) => (choice.map = v)
+      ),
       group(
         said.land.title,
         "pave",

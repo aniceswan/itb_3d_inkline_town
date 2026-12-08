@@ -2,9 +2,11 @@ import { U } from "../../../game/world/iso.ts"
 import { Drawing, mix, pale, sides, type Side, type Vertex } from "./primitives.ts"
 import { beam, block, orient, roof, stone } from "./workshops.ts"
 import type { BuildingOptions } from "./buildings.ts"
+import { ITB_CIVIC, itbCivic } from "./itb-civic.ts"
 
 const violet = 0x806397, blue = 0x66859e, gold = [0xe8d5a2, 0xc8ad6d, 0xa78b4e] as const
-export const civicEave = (level: number) => level >= 2 ? 80 : 58
+/** ITB: Sabuga's and the Rectorate's eaves (itb-civic.ts). */
+export const civicEave = (level: number) => ITB_CIVIC[level >= 2 ? 2 : 1].height
 
 function hip(d: Drawing, u: number, v: number, a: number, z: number, rise: number, color: number) {
   const ring: Vertex[] = [[u-a,v-a,z],[u+a,v-a,z],[u+a,v+a,z],[u-a,v+a,z]]
@@ -176,6 +178,9 @@ function cityhall(d: Drawing) {
 }
 
 export function civicBuilding(level: number, options: BuildingOptions = {}) {
+  return itbCivic(level, options)
+}
+export function inklineCivic(level: number, options: BuildingOptions = {}) {
   const city=level>=2,d=new Drawing(city?"cityhall":"guildhall",city?"City hall":"Guildhall",city?"A domed civic palace with lower wings, corner pavilions, a ceremonial stair and columned portico.":"A steep-roofed guild house with a tall clock tower, stone balcony, dormers and hanging guild banners.")
   d.asset.category="buildings";d.asset.reference={type:"building",kind:"townhall"};d.asset.footprint=3
   if(options.plate!==false)d.plate(3)

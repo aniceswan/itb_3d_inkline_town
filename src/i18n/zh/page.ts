@@ -479,6 +479,11 @@ export const page = {
       winters: (n: number): string => `${n} 个冬季`,
       tip: (minutes: number, years: number): string => `正常速度下 ${minutes} 分钟，共 ${years} 年；第一年之后，每年年末迎来冬季`
     },
+    map: {
+      title: "地图",
+      label: { itb: "ITB 校园", island: "岛屿" },
+      tip: { itb: "万隆 ITB Ganesha 校园（来自 OpenStreetMap）：街道、池塘与树林", island: "由种子生成的新岛屿" }
+    },
     richness: {
       title: "资源丰度",
       coins: (n: number): string => `初始 ${n} 金币`

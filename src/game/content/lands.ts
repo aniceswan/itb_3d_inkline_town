@@ -28,6 +28,9 @@ export const RESTOCK_TICKS = Clock.duration(step, 40).steps
 export const sizeIds = ["small", "medium", "large"] as const
 export type SizeId = (typeof sizeIds)[number]
 export const landIds = ["rich", "fair", "harsh"] as const
+/** Which land a town is founded on: the ITB Ganesha campus (see `world/itb-map.ts`) or a new island from the seed. */
+export const mapIds = ["itb", "island"] as const
+export type MapId = (typeof mapIds)[number]
 export type LandId = (typeof landIds)[number]
 /** How long a term in office runs, in minutes of game time. */
 export const TERMS = [45, 60, 90] as const
@@ -81,6 +84,8 @@ export interface CharterValue {
   readonly term: number
   readonly land: LandId
   readonly seed: number
+  /** Missing means an island, as every town founded before the campus map was. */
+  readonly map?: MapId
 }
 export const defaultCharter = (seed: number): CharterValue => ({ size: "medium", term: 60, land: "fair", seed })
 

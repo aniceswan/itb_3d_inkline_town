@@ -13,7 +13,8 @@ export default defineConfig({
       build: {
         rolldownOptions: {
           input: {
-            game: "index.html",
+            kampus: "index.html",
+            game: "kota.html",
             gallery: "gallery.html",
             assets: "asset-lab.html",
             map: "map-lab.html",

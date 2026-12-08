@@ -1,5 +1,5 @@
 import { buildStages, homeVariant } from "../art.ts"
-import { makeBuilding, buildingDimensions, type BuildingOptions } from "./assets/buildings.ts"
+import { makeBuilding, buildingDimensions, isItb, type BuildingOptions } from "./assets/buildings.ts"
 import { house } from "./assets/homes.ts"
 import { Drawing, palette, square, type InkAsset, type Vertex, type Side } from "./assets/primitives.ts"
 import { hash } from "./assets/land.ts"
@@ -12,6 +12,7 @@ import { parkAsset, setts } from "./assets/town-props.ts"
 import { isWorkshop, workshopConstruction } from "./assets/workshops.ts"
 import { isTradeYard, tradeConstruction } from "./assets/trades.ts"
 import { serviceBuilding, upgradeHeights, type ServiceKind } from "./assets/service-upgrades.ts"
+import { houseHalf } from "./assets/itb-homes.ts"
 import { dressedBuilding, dressedTop, isDressed, scaffoldAsset } from "./assets/upgrade-dress.ts"
 import { carpenterConstruction } from "./assets/carpenter.ts"
 import { civicEave } from "./assets/civic.ts"
@@ -97,7 +98,9 @@ export function buildingAsset(id: KindId, build: number, share: number | null, d
   const upgraded = level > 0
   const kind = kinds[id],
     stage = buildStages(build)
-  if (build < 0.78) return isWorkshop(id)
+  if (build < 0.78) return isItb(id)
+    ? constructionAsset(kind.size, buildingDimensions(id).half / U, buildingDimensions(id).height, build, share)
+    : isWorkshop(id)
     ? workshopConstruction(id, build, share, doors)
     : isTradeYard(id) ? tradeConstruction(id, build, share, doors)
     : id === "carpenter" ? carpenterConstruction(build, share, doors)
@@ -111,9 +114,9 @@ export function buildingAsset(id: KindId, build: number, share: number | null, d
   return build >= 1 ? withAppearance(asset, dimensions.half, buildingHeight(id, level), appearance) : asset
 }
 export function homeAsset(tier: Tier, n: number, build: number, share: number | null, doors: DoorSet, appearance: Appearance = {}) {
-  if (build < 0.78) return constructionAsset(1, home.half + (tier >= 2 ? 1 : 0), home.tiers[tier].height, build, share)
+  if (build < 0.78) return constructionAsset(1, houseHalf(tier) / U, home.tiers[tier].height, build, share)
   const asset = house(tier, n, "home", { doors, fit: buildStages(build).fit, plate: false })
-  return build >= 1 ? withAppearance(asset, (home.half + (tier >= 2 ? 1 : 0)) * U, home.tiers[tier].height, appearance, true) : asset
+  return build >= 1 ? withAppearance(asset, houseHalf(tier), home.tiers[tier].height, appearance, true) : asset
 }
 export function homeKey(n: number) {
   return JSON.stringify(homeVariant(n))

@@ -13,7 +13,7 @@ test("version 9 saves retain the exact 60 Hz step count and load as the current 
   const current = town.snapshot()
   const count = current.resources["Town/Time"].step
   const old = { ...current, version: 1, resources: { ...current.resources, "Town/Time": { tick: count } } }
-  const storage = memoryStorage(new Map([["inkline-town/save/manual", JSON.stringify({ format: SAVE_FORMAT, version: 9, slot: "manual", savedAt: 0, title: "old town", world: old })]]))
+  const storage = memoryStorage(new Map([["tinta-ganesha/save/manual", JSON.stringify({ format: SAVE_FORMAT, version: 9, slot: "manual", savedAt: 0, title: "old town", world: old })]]))
   town.run(1)
   const result = Effect.runSync(Effect.result(load("manual").pipe(
     Effect.provideService(Storage, storage),

@@ -6,7 +6,8 @@ import { groundAsset } from "../models.ts"
 import { key } from "../../../game/world/grid.ts"
 import { makeBuilding, buildingDimensions } from "./buildings.ts"
 import { house } from "./homes.ts"
-import { marketHall, church } from "./service-upgrades.ts"
+import { houseHalf } from "./itb-homes.ts"
+import { serviceBuilding } from "./service-upgrades.ts"
 import { U } from "../../../game/world/iso.ts"
 import { makeTree, makeRock, makeField, makeRoadPatch, makeWater } from "./land.ts"
 import { personCatalogue, makeCarrier, makeGoods, makeCrate } from "./people.ts"
@@ -111,7 +112,7 @@ baseFir.footprint = 1
 for (const face of baseFir.faces) if (face.contour) face.contourWidth = 1.5
 approvedAssets.find((asset) => asset.id === "goods")!.category = "cargo"
 approvedAssets.find((asset) => asset.id === "goods")!.footprint = 2
-const additional: Array<InkAsset> = [marketHall(), church(), ...upgradeCatalogue()]
+const additional: Array<InkAsset> = [serviceBuilding("market", 2), serviceBuilding("chapel", 2), ...upgradeCatalogue()]
 for (const kind of kindIds) if (!approvedAssets.some((asset) => asset.id === kind)) additional.push(makeBuilding(kind))
 const names = ["terracotta", "slate", "thatch", "moss"]
 for (const tier of [1, 2] as const)
@@ -123,7 +124,7 @@ for (const tier of [1, 2] as const)
   }
 additional.push(house(3))
 for (const tier of [1, 2, 3] as const) for (const appearance of ["fine", "poor", "worn", "winter"] as const) {
-  const base = house(tier), a = (home.half + (tier >= 2 ? 1 : 0)) * U
+  const base = house(tier), a = houseHalf(tier)
   const model = withAppearance(base, a, home.tiers[tier].height, { band: appearance === "fine" || appearance === "poor" ? appearance : "plain", worn: appearance === "worn", winter: appearance === "winter" }, true)
   model.id = `${base.id}-${appearance}`; model.title = `${base.title} · ${appearance}`; model.appearance = appearance
   model.note = appearance === "winter" ? "Snow settles on roof surfaces through the material shader." : appearance === "fine" ? "Fresh plaster and warm windows on the same house mesh." : "Dirt, exposed brick, cracks and roof moss through the material shader."

@@ -54,7 +54,7 @@ for (const [name, width, height, phone] of [["desktop", 1440, 1000, false], ["ph
   const close = async () => { await page.locator(".panel .close").first().click().catch(() => {}); await settle() }
 
   await page.goto(process.env.GAME_BASE_URL ?? "http://127.0.0.1:5232")
-  await page.evaluate(([text, language]) => { localStorage.setItem("inkline-town/save/manual", text!); localStorage.setItem("inkline-town/language", language!) }, [save, language])
+  await page.evaluate(([text, language]) => { localStorage.setItem("tinta-ganesha/save/manual", text!); localStorage.setItem("tinta-ganesha/language", language!) }, [save, language])
   await page.reload()
   await page.waitForFunction(() => (window as any).town)
   await page.getByRole("button", { name: t.page.charter.resume, exact: true }).first().click()

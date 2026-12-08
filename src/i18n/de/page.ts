@@ -513,6 +513,11 @@ export const page = {
       winters: (count_: number): string => count(count_, winter),
       tip: (minutes: number, years: number): string => `${minutes} Minuten bei 1×: ${years} Jahre, mit einem Winter am Ende jedes Jahres nach dem ersten`
     },
+    map: {
+      title: "Karte",
+      label: { itb: "ITB-Campus", island: "Insel" },
+      tip: { itb: "Der ITB-Ganesha-Campus in Bandung aus OpenStreetMap: Straßen, Teiche und Wälder", island: "Eine neue Insel aus dem Seed" }
+    },
     richness: {
       title: "Reichtum",
       coins: (coins: number): string => `${amount.coins(coins)} zum Start`

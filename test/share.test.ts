@@ -181,7 +181,7 @@ test("a town shared from one page plays on, the same, in another", async () => {
 test("a shared file that is not a town is refused, and the town is left alone", () => {
   const town = headless({ size: "small", term: 45, land: "fair", seed: 3 })
   const before = playing(town)
-  const refused = runOn(town, loadText(JSON.stringify({ format: "inkline-town/save", version: 6, slot: "manual", savedAt: 0, title: "x", world: { entities: "no" } })))
+  const refused = runOn(town, loadText(JSON.stringify({ format: "tinta-ganesha/save", version: 6, slot: "manual", savedAt: 0, title: "x", world: { entities: "no" } })))
   assert.equal(refused._tag, "Failure")
   assert.equal(runOn(town, loadText("not json"))._tag, "Failure")
   assert.equal(playing(town), before)

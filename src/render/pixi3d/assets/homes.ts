@@ -3,8 +3,19 @@ import { homeVariant } from "../../art.ts"
 import { U } from "../../../game/world/iso.ts"
 import { Drawing, palette, sides, type Side } from "./primitives.ts"
 import { human, residentialHeight } from "./dimensions.ts"
+import { itbHouse } from "./itb-homes.ts"
 
 export function house(
+  tier: 1 | 2 | 3,
+  variantN = tier === 1 ? 0.03 : 0.28,
+  id = tier === 1 ? "cottage" : tier === 2 ? "citizen" : "townhouse",
+  options: { doors?: Partial<Record<Side, boolean>>; fit?: number; plate?: boolean } = {}
+) {
+  // ITB: the homes around the campus (itb-homes.ts); the original house below stays for reference
+  return itbHouse(tier, variantN, id, options)
+}
+
+export function inklineHouse(
   tier: 1 | 2 | 3,
   variantN = tier === 1 ? 0.03 : 0.28,
   id = tier === 1 ? "cottage" : tier === 2 ? "citizen" : "townhouse",

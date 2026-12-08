@@ -16,6 +16,8 @@ import { U, type Point } from "../../game/world/iso.ts"
 import { vertex3 } from "./assets/space.ts"
 import { Drawing, type Vertex } from "./assets/primitives.ts"
 import { makeSails, makeFlag, buildingSmokeOrigin, buildingDimensions } from "./assets/buildings.ts"
+import { itbMotion } from "./assets/itb-campus.ts"
+import { houseHalf } from "./assets/itb-homes.ts"
 import { makeMarker, makeUpgradeMarker } from "./assets/construction.ts"
 import { makeRuin } from "./assets/town-props.ts"
 import { StructureEffects } from "./structure-effects.ts"
@@ -171,19 +173,19 @@ export class BuildingView extends WorldView {
     this.effects?.set(build>=1?state:surfaceState());this.effects?.update(performance.now()/1000)
     this.shade = 0xffffff
     // The market hall has no flag of its own: the flag stays on the tier 1 market.
-    this.motion.root.visible = look.build >= 1 && !serviceModel && !(upgraded && this.kindId === "townhall") && (kind.topper === "flag" || kind.topper === "sails")
-    if (kind.topper === "flag") {
+    // ITB: the moving parts stand where the campus's models put them: a merah putih on its pole, a turbine on its mast
+    const mount = itbMotion(this.kindId, doors)
+    this.motion.root.visible = look.build >= 1 && !serviceModel && !(upgraded && this.kindId === "townhall") && mount !== null
+    if (mount?.part === "flag") {
       this.wave += dt * (look.working ? 6 : 3)
-      this.motion.use("flag/" + this.kindId, () => makeFlag(this.kindId))
-      const a = buildingDimensions(this.kindId).half,
-        pitch = (2 * a) / kind.bays
-      this.motion.root.position.set(...vertex3([-a + pitch * (kind.bays - 0.5), -a + pitch * 0.5, H + 24]))
-      this.motion.root.rotation.y = Math.sin(this.wave) * 0.15
+      this.motion.use("flag/merah-putih", () => makeFlag(this.kindId))
+      this.motion.root.position.set(...vertex3(mount.at))
+      this.motion.root.rotation.y = Math.sin(this.wave) * 0.25
       this.motion.root.scale.set(1 + Math.sin(this.wave) * 0.12, 1, 1 + Math.sin(this.wave) * 0.12)
-    } else if (kind.topper === "sails") {
+    } else if (mount?.part === "sails") {
       if (look.working) this.wave += dt * 3.6
       this.motion.use("mill-sails", makeSails)
-      this.motion.root.position.set(...vertex3([kind.half * U + 3 * U, 0, H - 6]))
+      this.motion.root.position.set(...vertex3(mount.at))
       this.motion.root.rotation.x = this.wave
     }
     const origin = buildingSmokeOrigin(this.kindId, doors)
@@ -233,7 +235,7 @@ export class HouseView extends WorldView {
     this.plate.use(`plate/1/${build}`, () => plateAsset(1, build))
     const state=structureState(look,this.stage.frost), H=home.tiers[look.tier].height
     this.body.effects=build>=1?state:surfaceState()
-    this.body.effectBounds = [(home.half + (look.tier >= 2 ? 1 : 0)) * U * 32 * Math.SQRT2, H / Math.cos(Math.PI / 6), this.n, 1]
+    this.body.effectBounds = [houseHalf(look.tier) * 32 * Math.SQRT2, H / Math.cos(Math.PI / 6), this.n, 1]
     // Recreate emitters only if an actual architectural upgrade changes the roof.
     if(this.effects&&this.effects.made.tier!==look.tier){this.effects.dispose();this.effects=null}
     if(!this.effects&&build>=1&&(state.burning||state.fireRisk)){

@@ -102,8 +102,10 @@ export const inkSilhouetteBit: ShaderBit = {
 export const inkLineBit: ShaderBit = {
   name: "inkline-line",
   attributes: { aLineStart: "float32x3", aLineEnd: "float32x3", aLineCorner: "float32x2" },
-  interStage: { vLineAlong: "f32", vLineAcross: "f32", vLineLength: "f32" },
-  bindings: { material: { lineWidth: "f32", lineAlpha: "f32" } },
+  interStage: { vLineAlong: "f32", vLineAcross: "f32", vLineLength: "f32", vLineWidth: "f32", vLineFade: "f32" },
+  // lineScreen: the view's height in pixels, the fewest and most pixels a stroke may be across, and 1 to hold it there
+  // (0 leaves strokes their world width, as the town draws them).
+  bindings: { material: { lineWidth: "f32", lineAlpha: "f32", lineScreen: "vec4<f32>" } },
   gpu: {
     vertex: {
       afterTransform: `{
@@ -115,8 +117,23 @@ export const inkLineBit: ShaderBit = {
         var lineDir = vec2<f32>(1.0, 0.0);
         if (lineL > 1e-6) { lineDir = lineD / lineL; }
         let linePerp = vec2<f32>(-lineDir.y, lineDir.x);
+        // A stroke held between a fewest and a most pixels across: thinner than a pixel it fades instead of breaking up.
+        var lineW = material.lineWidth;
+        var lineFade = 1.0;
+        var lineSoftReach = 1.0;
+        if (material.lineScreen.w > 0.5) {
+          let lineClip = camera.uProjectionMatrix * vec4<f32>(lineA, 1.0);
+          let linePixel = 2.0 * abs(lineClip.w) / (abs(camera.uProjectionMatrix[1][1]) * material.lineScreen.x);
+          let linePx = lineW / linePixel;
+          let lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(lineW / 1.5, 0.45, 2.0));
+          lineW = clamp(linePx, material.lineScreen.y, lineCap) * linePixel;
+          lineFade = clamp(linePx / material.lineScreen.y, 0.25, 1.0);
+          lineSoftReach = max(1.0, 1.5 * linePixel);
+        }
+        output.vLineWidth = lineW;
+        output.vLineFade = lineFade;
         // One world unit beyond the stroke on every side, for its soft edge at any zoom.
-        let lineReach = material.lineWidth * 0.5 + 1.0;
+        let lineReach = lineW * 0.5 + lineSoftReach;
         let lineFar = input.aLineCorner.x > 0.5;
         let lineExt = select(-lineReach, lineReach, lineFar);
         let lineP = select(lineA, lineB, lineFar) + vec3<f32>(lineDir * lineExt + linePerp * input.aLineCorner.y * lineReach, 0.0);
@@ -131,9 +148,9 @@ export const inkLineBit: ShaderBit = {
         var lineD = abs(input.vLineAcross);
         if (input.vLineAlong < 0.0) { lineD = length(vec2<f32>(input.vLineAlong, input.vLineAcross)); }
         else if (input.vLineAlong > input.vLineLength) { lineD = length(vec2<f32>(input.vLineAlong - input.vLineLength, input.vLineAcross)); }
-        let lineNorm = lineD / max(material.lineWidth, 1e-4);
+        let lineNorm = lineD / max(input.vLineWidth, 1e-4);
         let lineSoft = 0.5 * fwidth(lineNorm);
-        alpha = (1.0 - smoothstep(0.5 - lineSoft, 0.5 + lineSoft, lineNorm)) * material.lineAlpha;
+        alpha = (1.0 - smoothstep(0.5 - lineSoft, 0.5 + lineSoft, lineNorm)) * material.lineAlpha * input.vLineFade;
         if (alpha < 0.004) { discard; }
       }`
     }
@@ -147,9 +164,23 @@ export const inkLineBit: ShaderBit = {
         float lineL = length(lineD);
         vec2 lineDir = lineL > 1e-6 ? lineD / lineL : vec2(1.0, 0.0);
         vec2 linePerp = vec2(-lineDir.y, lineDir.x);
-        float lineHalf = material.lineWidth * 0.5;
+        float lineW = material.lineWidth;
+        float lineFade = 1.0;
+        float lineSoftReach = 1.0;
+        if (material.lineScreen.w > 0.5) {
+          vec4 lineClip = uProjectionMatrix * vec4(lineA, 1.0);
+          float linePixel = 2.0 * abs(lineClip.w) / (abs(uProjectionMatrix[1][1]) * material.lineScreen.x);
+          float linePx = lineW / linePixel;
+          float lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(lineW / 1.5, 0.45, 2.0));
+          lineW = clamp(linePx, material.lineScreen.y, lineCap) * linePixel;
+          lineFade = clamp(linePx / material.lineScreen.y, 0.25, 1.0);
+          lineSoftReach = max(1.0, 1.5 * linePixel);
+        }
+        vLineWidth = lineW;
+        vLineFade = lineFade;
+        float lineHalf = lineW * 0.5;
         // One world unit beyond the stroke on every side, for its soft edge at any zoom.
-        float lineReach = lineHalf + 1.0;
+        float lineReach = lineHalf + lineSoftReach;
         bool lineFar = aLineCorner.x > 0.5;
         float lineExt = lineFar ? lineReach : -lineReach;
         vec3 lineP = (lineFar ? lineB : lineA) + vec3(lineDir * lineExt + linePerp * aLineCorner.y * lineReach, 0.0);
@@ -162,9 +193,9 @@ export const inkLineBit: ShaderBit = {
     fragment: {
       material: `{
         float lineD = vLineAlong < 0.0 ? length(vec2(vLineAlong, vLineAcross)) : vLineAlong > vLineLength ? length(vec2(vLineAlong - vLineLength, vLineAcross)) : abs(vLineAcross);
-        float lineNorm = lineD / max(material.lineWidth, 1e-4);
+        float lineNorm = lineD / max(vLineWidth, 1e-4);
         float lineSoft = 0.5 * fwidth(lineNorm);
-        alpha = (1.0 - smoothstep(0.5 - lineSoft, 0.5 + lineSoft, lineNorm)) * material.lineAlpha;
+        alpha = (1.0 - smoothstep(0.5 - lineSoft, 0.5 + lineSoft, lineNorm)) * material.lineAlpha * vLineFade;
         if (alpha < 0.004) discard;
       }`
     }

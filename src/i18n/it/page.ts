@@ -512,6 +512,11 @@ export const page = {
       winters: (n: number): string => count(n, winter),
       tip: (minutes: number, years: number): string => `${minutes} minuti a 1×: ${years} anni, con un inverno alla fine di ciascuno dopo il primo`
     },
+    map: {
+      title: "mappa",
+      label: { itb: "campus ITB", island: "isola" },
+      tip: { itb: "Il campus ITB Ganesha a Bandung, da OpenStreetMap: strade, stagni e boschi", island: "Una nuova isola dal seme" }
+    },
     richness: {
       title: "ricchezza",
       coins: (n: number): string => `${amount.coins(n)} per iniziare`

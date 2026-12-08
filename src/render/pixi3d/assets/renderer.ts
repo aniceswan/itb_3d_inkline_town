@@ -12,7 +12,7 @@ import type { InkAsset } from "./primitives.ts"
 import { inkMesh, type InkMeshOptions, type InkPart } from "./ink-mesh.ts"
 import { exportAsset } from "./glb.ts"
 import { floorScale, vertex3 } from "./space.ts"
-import { lineGeometry, toGeometry } from "../gpu.ts"
+import { lineGeometry, tinted, toGeometry } from "../gpu.ts"
 import { bounds } from "../mesh/geometry.ts"
 import { add, type Vec3 } from "../mesh/vec3.ts"
 import { partMaterial, releaseMaterial, setSurface } from "../materials.ts"
@@ -29,6 +29,8 @@ export interface BuiltAsset {
   readonly bounds: readonly [Vec3, Vec3]
   /** Moves its effects (smoke, fountains, a burning structure's flicker) to `time`, in seconds. */
   updateEffects: (time: number) => void
+  /** Multiplies every part's colour by `tint` (white: its own colours), as a light over the whole model. */
+  tint: (tint: number) => void
   dispose: () => void
 }
 
@@ -44,8 +46,9 @@ export function buildAsset(asset: InkAsset, options: InkMeshOptions & { surfaceE
     }
     const mesh = new Mesh3D({ geometry: part.role === "line" || part.role === "edge" ? lineGeometry(part.mesh.positions, part.mesh.attributes) : toGeometry(part.mesh), material, castShadow: false })
     group.addChild(mesh)
-    return { part, mesh }
+    return { part, mesh, material }
   })
+  const rgba = new Float32Array(3)
   const plume = asset.smokeEffect && options.surfaceEffects !== false ? new SmokePlume() : null
   if (plume) {
     plume.group.position.set(...vertex3(asset.smokeEffect!.origin))
@@ -69,8 +72,15 @@ export function buildAsset(asset: InkAsset, options: InkMeshOptions & { surfaceE
     : [[0, 0, 0], [0, 0, 0]]
   return {
     group,
-    parts,
+    parts: parts.map(({ part, mesh }) => ({ part, mesh })),
     bounds: extent,
+    tint: (tint) => {
+      for (const { part, material } of parts) {
+        tinted(part.color, tint, rgba, 0)
+        const byte = (k: number) => Math.round(Math.min(1, Math.max(0, rgba[k]!)) * 255)
+        material.baseColor = (byte(0) << 16) | (byte(1) << 8) | byte(2)
+      }
+    },
     updateEffects: (time) => {
       for (const material of surfaces) material.data.surfaceTime = time
       plume?.update(time)

@@ -24,7 +24,7 @@ export { APPRENTICE, COMMUTE, crewOf, home, tierIds, TOOL_STOCK, type Need, type
 export { appeal, PAVE_COST, PAVED_PACE } from "./streets.ts"
 export { condition, CONDITION_MAX, risk, RISK_MAX } from "./risks.ts"
 export {
-  defaultCharter, FACE_TICKS, GROWN, landIds, lands, RESTOCK_TICKS, ROCK_AMOUNT, sizeIds, sizes, TERMS, WINTER_SHARE, WINTER_WARNING, winterIds, winters, YEARS_PER_TERM,
-  type CharterValue, type LandId, type SizeId, type WinterId
+  defaultCharter, FACE_TICKS, GROWN, landIds, lands, mapIds, RESTOCK_TICKS, ROCK_AMOUNT, sizeIds, sizes, TERMS, WINTER_SHARE, WINTER_WARNING, winterIds, winters, YEARS_PER_TERM,
+  type CharterValue, type LandId, type MapId, type SizeId, type WinterId
 } from "./lands.ts"
 export { admin, BUILD_TICKS, crown, fate, HISTORY_TICKS, LEDGER_TICKS, market, mood, PAUSED_UPKEEP, ranks, ROAD_COST, salvage, TAX_STEPS, TOWN_RANK } from "./town.ts"
