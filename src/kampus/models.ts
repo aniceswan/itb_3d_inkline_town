@@ -146,7 +146,11 @@ function door(d: Drawing, ring: ReadonlyArray<Xy>, at: Xy, w: number, h: number,
   }
 }
 
-const floorsOf = (b: Building, from = 0) => Array.from({ length: Math.max(0, b.levels - from) }, (_, i) => b.base + (i + from) * b.storey)
+const floorStep = (b: Building) => (b.eave - b.base) / Math.max(1, b.levels)
+const floorsOf = (b: Building, from = 0) => {
+  const step = floorStep(b)
+  return Array.from({ length: Math.max(0, b.levels - from) }, (_, i) => b.base + (i + from) * step)
+}
 
 // ------------------------------------------------------------------ the styles
 
@@ -164,10 +168,10 @@ export function drawBuilding(d: Drawing, b: Building, doorAt?: Door) {
     default: break
   }
   walls(d, ring, b.base, b.eave, colors)
-  const floors = floorsOf(b)
-  if (house) windows(d, ring, floors, { w: 1.1, pitch: 3.2, sill: 0.9, head: 2.2, color: 0xc9dbe4 })
+  const floors = floorsOf(b), fk = Math.min(1, floorStep(b) / b.storey)
+  if (house) windows(d, ring, floors, { w: 1.1, pitch: 3.2, sill: 0.9 * fk, head: 2.2 * fk, color: 0xc9dbe4 })
   else if (b.style === "sabuga") windows(d, ring, [b.base], { w: 2.2, pitch: 4, sill: 0.4, head: b.eave - b.base - 1.2, color: glass, band: true })
-  else windows(d, ring, floors, { w: 1.8, pitch: 3, sill: 0.95, head: 2.75, color: glass, band: b.style === "datar" })
+  else windows(d, ring, floors, { w: 1.8, pitch: 3, sill: 0.95 * fk, head: 2.75 * fk, color: glass, band: b.style === "datar" })
   for (const f of floors.slice(1)) d.line([...ring, ring[0]!].map(([x, y]) => P(x, y, f)), 0.5, ink, 0.45)
   if (doorAt) door(d, ring, doorAt.at, doorWidth, doorHeight, b.base)
   const rise = b.top - b.eave
@@ -288,7 +292,7 @@ function aula(d: Drawing, b: Building, doorAt?: Door) {
 /** Labtek: lantai dasar berkaca di antara tiang gelap, lantai atas putih berjendela, lis sirap di tiap lantai, atap bertingkat. */
 function labtek(d: Drawing, b: Building, doorAt?: Door) {
   const ring = b.footprint, r = b.rect, z0 = b.base
-  const g = z0 + b.storey
+  const step = floorStep(b), fk = Math.min(1, step / b.storey), g = z0 + step
   // the ground floor: glass set back behind dark columns
   const inner = insetRing(ring, 1.2)
   walls(d, inner, z0, g, [0xdfe8ec, 0xa9bcc6], 0.9)
@@ -300,12 +304,12 @@ function labtek(d: Drawing, b: Building, doorAt?: Door) {
       d.cylinder(p[0] / CELL_M, -p[1] / CELL_M, 0.1, z0 * 10, (g - z0) * 10, 0x5f6361, 0x878b89, 0.7, 8)
     }
   }
-  if (doorAt) door(d, inner, doorAt.at, 2.4, 2.7, z0)
+  if (doorAt) door(d, inner, doorAt.at, 2.4, Math.min(2.7, g - z0 - 0.1), z0)
   // the upper floors
   walls(d, ring, g, b.eave, campusWall)
-  windows(d, ring, floorsOf(b, 1), { w: 1.9, pitch: 2.6, sill: 0.9, head: 2.7, color: glass, band: true })
+  windows(d, ring, floorsOf(b, 1), { w: 1.9, pitch: 2.6, sill: 0.9 * fk, head: 2.7 * fk, color: glass, band: true })
   // a skirt of shingles at every floor, the Labteks' signature
-  for (let z = g; z < b.eave - 0.5; z += b.storey) skirt(d, r, 1.5, z, 0.05, z + 1.1, sirap)
+  for (let z = g; z < b.eave - 0.5; z += step) skirt(d, r, 1.5, z, 0.05, z + Math.min(1.1, step * 0.28), sirap)
   // the roof: a wide skirt, a clerestory, a gablet roof
   flat(d, ring, b.eave, 0xd8d3c6, 0)
   const zs = b.eave + 1.4

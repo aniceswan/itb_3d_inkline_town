@@ -49,7 +49,7 @@ const I = {
   map: icon(`<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>`),
   walk: icon(`<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2.4-6.2L10 11l3-3 2.5 3.5H19M12.4 14.8L15 21M10 11l-3 2.5V17"/>`),
   book: icon(`<path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.4-5.5-1.4-8 0-2.5-1.4-5.5-1.4-8 0z"/><path d="M12 5.5V19"/>`),
-  gear: icon(`<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>`),
+  gear: icon(`<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>`),
   full: icon(`<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>`),
   menu: icon(`<path d="M4 7h16M4 12h16M4 17h16"/>`),
   search: icon(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>`),
@@ -90,11 +90,11 @@ root.innerHTML = `
     </div>
   </header>
   <aside class="card info" id="info" hidden></aside>
-  <aside class="compass card" aria-label="Arah kamera" title="Utara"><span id="north" aria-hidden="true">▲</span><span>U</span></aside>
+  <button class="compass card" id="compass" aria-label="Hadapkan ke utara" title="Hadapkan ke utara"><span id="north" aria-hidden="true">▲</span><span>U</span></button>
   <nav class="card controls" id="map-controls" aria-label="Kendali kamera">
-    <div class="group"><button id="zoom-out" aria-label="Perkecil">−</button><output id="zoom">1,0×</output><button id="zoom-in" aria-label="Perbesar">+</button></div>
-    <div class="group"><button id="turn-left" aria-label="Putar ke kiri">${I.left}</button><button id="turn-right" aria-label="Putar ke kanan">${I.right}</button></div>
-    <label class="tilt"><span>Sudut</span><input id="tilt" type="range" min="1" max="90" step="1" value="40" aria-label="Sudut pandang kamera"><output id="tilt-out">40°</output></label>
+    <div class="group desktop-only"><button id="zoom-out" aria-label="Perkecil">−</button><output id="zoom">1,0×</output><button id="zoom-in" aria-label="Perbesar">+</button></div>
+    <div class="group desktop-only"><button id="turn-left" aria-label="Putar ke kiri">${I.left}</button><button id="turn-right" aria-label="Putar ke kanan">${I.right}</button></div>
+    <label class="tilt desktop-only"><span>Sudut</span><input id="tilt" type="range" min="1" max="90" step="1" value="40" aria-label="Sudut pandang kamera"><output id="tilt-out">40°</output></label>
     <div class="group"><button id="labels-toggle" aria-pressed="true" title="Nama gedung">${I.tag}</button><button id="reset" title="Kembali ke pandangan awal (Home)">${I.home}</button></div>
   </nav>
   <nav class="card controls walk" id="walk-controls" aria-label="Kendali jalan kaki" hidden>
@@ -137,7 +137,7 @@ root.innerHTML = `
   <footer class="credit">Peta © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">kontributor OpenStreetMap</a> (ODbL) · gaya Inkline Town (Apache-2.0)</footer>
 `
 const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!
-const touch = matchMedia("(pointer: coarse)").matches
+const touch = matchMedia("(pointer: coarse), (hover: none)").matches
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches
 document.body.classList.toggle("touch", touch)
 
@@ -244,7 +244,7 @@ const controls = new OrbitCamera({
   rotateSpeed: 0.6,
   zoomSpeed: 0.9,
   mouseButtons: { left: "pan", middle: "zoom", right: "rotate" },
-  touches: { one: "pan", two: "zoom-rotate" }
+  touches: { one: "none", two: "none" }
 })
 const DISTANCE = 40000
 /** Pandangan awal: dari selatan, di atas Jl. Ganesha, memandang Boulevard ke utara. */
@@ -375,6 +375,9 @@ function startWalk(x: number, y: number, yaw: number) {
     walk.saved = { x: tx, y: ty, heading: heading(), elevation: elevation(), zoom: camera.zoom }
   }
   flight = null
+  touches.clear()
+  pinch = null
+  look = null
   const [sx, sy] = resolveWalk(x, y)
   walk.on = true
   walk.x = sx
@@ -389,7 +392,7 @@ function startWalk(x: number, y: number, yaw: number) {
   walk.bob = 0
   controls.enabled = false
   camera.zoom = 1
-  camera.usePerspective(70, 3, 420000)
+  camera.usePerspective(70, 4.5, 420000)
   document.body.classList.add("walking")
   $("#map-controls").hidden = true
   $("#walk-controls").hidden = false
@@ -404,6 +407,9 @@ function stopWalk() {
   walk.vx = 0
   walk.vy = 0
   walk.bob = 0
+  touches.clear()
+  pinch = null
+  look = null
   controls.enabled = true
   camera.useOrthographic(1000, ORTHO.near, ORTHO.far)
   orthoSize()
@@ -789,8 +795,8 @@ $("#about-body").innerHTML = `
   <ul class="chips">${campus.buildings.filter((b) => b.name && infoOf(b)).map((b) => `<li><button data-about-building="${b.id}">${escape(shortName(b.name))}</button></li>`).join("")}</ul>
   <h3>Kendali</h3>
   <dl class="keys">
-    <div><dt>Peta</dt><dd>seret: geser · klik kanan/dua jari: putar · gulir/cubit: zoom · Q/E putar · WASD geser · Home awal</dd></div>
-    <div><dt>Jalan kaki</dt><dd>W/S maju-mundur · A/D ke samping · ←/→ atau seret: menoleh · Shift lari · V kembali ke peta</dd></div>
+    <div><dt>Peta</dt><dd>seret: geser · klik kanan: putar · gulir: zoom · layar sentuh: 1 jari geser, 2 jari cubit (zoom), putar (360°), geser naik/turun (sudut)</dd></div>
+    <div><dt>Jalan kaki</dt><dd>W/S maju-mundur · A/D ke samping · ←/→ atau seret: menoleh · Shift lari · layar sentuh: tuas kiri jalan, seret layar menoleh</dd></div>
     <div><dt>Waktu</dt><dd>tombol Pagi / Malam di bilah atas</dd></div>
   </dl>
   <p class="muted small">Peta dari OpenStreetMap (ODbL). Gaya gambar dan penggambar dari Inkline Town (Apache-2.0). Info sejarah dirangkum dari sumber yang ditautkan; bila ada kekeliruan, sumber aslinya yang benar.</p>`
@@ -841,38 +847,205 @@ runButton.onclick = () => {
 
 // ------------------------------------------------------------------ input
 
+canvas.addEventListener("wheel", (e) => e.preventDefault(), { passive: false })
+
 let down: { x: number; y: number; button: number; id: number } | null = null
 let look: { x: number; y: number; id: number } | null = null
+const touches = new Map<number, { x: number; y: number }>()
+let touchMoved = false
+let touchMulti = false
+let touchDownAt = { x: 0, y: 0 }
+let lastTap = { time: 0, x: 0, y: 0 }
+let pinch: {
+  startA: { x: number; y: number }
+  startB: { x: number; y: number }
+  startDist: number
+  startAngle: number
+  dist: number
+  angle: number
+  cx: number
+  cy: number
+  mode: "pending" | "tilt" | "zoom-rotate"
+  rotating: boolean
+} | null = null
+
+function startPinch() {
+  const [a, b] = [...touches.values()]
+  if (!a || !b) return
+  const dist = Math.hypot(b.x - a.x, b.y - a.y)
+  const angle = Math.atan2(b.y - a.y, b.x - a.x)
+  pinch = {
+    startA: { ...a },
+    startB: { ...b },
+    startDist: dist,
+    startAngle: angle,
+    dist,
+    angle,
+    cx: (a.x + b.x) / 2,
+    cy: (a.y + b.y) / 2,
+    mode: "pending",
+    rotating: false
+  }
+}
+
+const capture = (el: Element, id: number) => {
+  try {
+    el.setPointerCapture(id)
+  } catch {
+    // pointer may already have ended or be synthetic
+  }
+}
+
 canvas.addEventListener("pointerdown", (e) => {
-  down = { x: e.clientX, y: e.clientY, button: e.button, id: e.pointerId }
   canvas.focus({ preventScroll: true })
+  if (e.pointerType === "touch") {
+    if (walk.on) {
+      if (!look) {
+        look = { x: e.clientX, y: e.clientY, id: e.pointerId }
+        touchDownAt = { x: e.clientX, y: e.clientY }
+        touchMoved = false
+        capture(canvas, e.pointerId)
+      }
+      return
+    }
+    flight = null
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    capture(canvas, e.pointerId)
+    if (touches.size === 1) {
+      touchMoved = false
+      touchMulti = false
+      touchDownAt = { x: e.clientX, y: e.clientY }
+      pinch = null
+    } else if (touches.size === 2) {
+      touchMulti = true
+      touchMoved = true
+      startPinch()
+    } else {
+      pinch = null
+    }
+    return
+  }
+  down = { x: e.clientX, y: e.clientY, button: e.button, id: e.pointerId }
   if (walk.on && !look) {
     look = { x: e.clientX, y: e.clientY, id: e.pointerId }
-    canvas.setPointerCapture(e.pointerId)
+    capture(canvas, e.pointerId)
   }
 })
 canvas.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "touch" && !walk.on) {
+    const prev = touches.get(e.pointerId)
+    if (!prev) return
+    if (touches.size === 1) {
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y
+      prev.x = e.clientX
+      prev.y = e.clientY
+      if (Math.hypot(e.clientX - touchDownAt.x, e.clientY - touchDownAt.y) > 6) touchMoved = true
+      if (touchMoved) controls.pan(dx, dy)
+    } else if (touches.size === 2 && pinch) {
+      prev.x = e.clientX
+      prev.y = e.clientY
+      const [a, b] = [...touches.values()]
+      if (!a || !b) return
+      const dist = Math.hypot(b.x - a.x, b.y - a.y)
+      const angle = Math.atan2(b.y - a.y, b.x - a.x)
+      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
+      const dAngle = Math.atan2(Math.sin(angle - pinch.angle), Math.cos(angle - pinch.angle))
+      const dCx = cx - pinch.cx, dCy = cy - pinch.cy
+      const moveAy = a.y - pinch.startA.y, moveBy = b.y - pinch.startB.y
+      const moveAx = a.x - pinch.startA.x, moveBx = b.x - pinch.startB.x
+      const totalDist = Math.abs(dist - pinch.startDist)
+      const totalAngle = Math.abs(Math.atan2(Math.sin(angle - pinch.startAngle), Math.cos(angle - pinch.startAngle)))
+      if (pinch.mode === "pending") {
+        const bothVertical = moveAy * moveBy > 0 && Math.abs(moveAy) > 8 && Math.abs(moveBy) > 8
+        const avgVy = Math.abs((moveAy + moveBy) / 2), avgVx = Math.abs((moveAx + moveBx) / 2)
+        if (bothVertical && avgVy > totalDist * 1.1 && avgVy > avgVx * 1.1) {
+          pinch.mode = "tilt"
+        } else if (totalDist > 16 || totalAngle > radians(8)) {
+          pinch.mode = "zoom-rotate"
+          if (totalAngle > radians(8)) pinch.rotating = true
+        }
+      }
+      if (pinch.mode === "tilt") {
+        setTilt(elevation() + dCy * 0.25)
+      } else if (pinch.mode === "zoom-rotate") {
+        const midBefore = local({ clientX: pinch.cx, clientY: pinch.cy })
+        const midAfter = local({ clientX: cx, clientY: cy })
+        const anchor = elevation() >= 15 ? viewer.view.screenToWorld(midBefore, ground) : null
+        if (pinch.dist > 10 && dist > 10) {
+          camera.zoom = clamp(camera.zoom * (dist / pinch.dist), controls.minZoom, controls.maxZoom)
+        }
+        if (!pinch.rotating && totalAngle > radians(8)) pinch.rotating = true
+        if (pinch.rotating) rotateBy(degrees(dAngle))
+        else controls.update()
+        if (anchor) {
+          const nowAt = viewer.view.screenToWorld(midAfter, ground)
+          if (nowAt) {
+            const [tx, ty] = targetMetres()
+            moveTarget(tx + (anchor.x - nowAt.x) / K, ty - (anchor.z - nowAt.z) / K)
+            controls.update()
+          }
+        } else if (dCx || dCy) {
+          controls.pan(dCx, dCy)
+        }
+      }
+      pinch.dist = dist
+      pinch.angle = angle
+      pinch.cx = cx
+      pinch.cy = cy
+    }
+    return
+  }
   if (!walk.on || !look || look.id !== e.pointerId) return
   const dx = e.clientX - look.x, dy = e.clientY - look.y
   look.x = e.clientX
   look.y = e.clientY
+  if (e.pointerType === "touch" && Math.hypot(e.clientX - touchDownAt.x, e.clientY - touchDownAt.y) > 6) touchMoved = true
   const k = touch ? 0.28 : 0.22
   walk.targetYaw -= radians(dx * k)
   walk.targetPitch = clamp(walk.targetPitch + radians(dy * k), radians(-70), radians(75))
 })
-const endLook = (e: PointerEvent) => {
-  if (look && look.id === e.pointerId) look = null
+const endTouch = (e: PointerEvent, cancelled: boolean) => {
+  if (look && look.id === e.pointerId) {
+    look = null
+    if (!cancelled && walk.on && e.pointerType === "touch" && !touchMoved) {
+      const s = local(e)
+      select(pickBuilding(s.x, s.y))
+    }
+  }
+  if (e.pointerType !== "touch" || !touches.has(e.pointerId)) return
+  touches.delete(e.pointerId)
+  if (touches.size === 2) {
+    startPinch()
+  } else if (touches.size === 1) {
+    pinch = null
+    touchMoved = true
+  } else {
+    pinch = null
+    if (!cancelled && !walk.on && !touchMulti && !touchMoved) {
+      const now = performance.now()
+      const s = local(e)
+      if (now - lastTap.time < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) {
+        lastTap.time = 0
+        const point = viewer.view.screenToWorld(s, ground)
+        if (point) flyTo(point.x / K, -point.z / K, clamp(camera.zoom * 2, controls.minZoom, controls.maxZoom))
+      } else {
+        lastTap = { time: now, x: e.clientX, y: e.clientY }
+        select(pickBuilding(s.x, s.y))
+      }
+    }
+  }
 }
-canvas.addEventListener("pointercancel", endLook)
+canvas.addEventListener("pointercancel", (e) => endTouch(e, true))
 canvas.addEventListener("pointerup", (e) => {
-  endLook(e)
+  if (e.pointerType === "touch") return endTouch(e, false)
+  if (look && look.id === e.pointerId) look = null
   if (!down || down.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return
   down = null
   const s = local(e)
   select(pickBuilding(s.x, s.y))
 })
 canvas.addEventListener("dblclick", (e) => {
-  if (walk.on) return
+  if (walk.on || touch) return
   const s = local(e)
   const point = viewer.view.screenToWorld(s, ground)
   if (point) flyTo(point.x / K, -point.z / K, camera.zoom * 1.8)
@@ -890,8 +1063,9 @@ const moveStick = (e: PointerEvent) => {
   walk.run = l > R * 0.95 || runButton.getAttribute("aria-pressed") === "true"
 }
 stick.addEventListener("pointerdown", (e) => {
+  e.stopPropagation()
   stickId = e.pointerId
-  stick.setPointerCapture(e.pointerId)
+  capture(stick, e.pointerId)
   moveStick(e)
 })
 stick.addEventListener("pointermove", (e) => e.pointerId === stickId && moveStick(e))
@@ -903,6 +1077,16 @@ const releaseStick = () => {
 }
 stick.addEventListener("pointerup", releaseStick)
 stick.addEventListener("pointercancel", releaseStick)
+
+$<HTMLButtonElement>("#compass").onclick = () => {
+  if (walk.on) {
+    walk.targetYaw = 0
+  } else {
+    const [x, y] = targetMetres()
+    place(x, y, 0, elevation())
+    controls.update()
+  }
+}
 
 $<HTMLButtonElement>("#zoom-in").onclick = () => zoomBy(1.3)
 $<HTMLButtonElement>("#zoom-out").onclick = () => zoomBy(1 / 1.3)

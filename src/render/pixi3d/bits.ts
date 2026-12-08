@@ -48,12 +48,20 @@ export const faceBiasBit: ShaderBit = {
         let faceP = camera.uProjectionMatrix;
         let faceAcross = abs(faceN.x) / abs(faceP[0][0] * material.facePixels.x);
         let faceUp = abs(faceN.y) / abs(faceP[1][1] * material.facePixels.y);
-        let faceSlope = abs(faceP[2][2]) * 2.0 * max(faceAcross, faceUp) / max(abs(faceN.z), 1e-6);
-        clipPosition.z = min(clipPosition.z + (6.0 * faceSlope + 2.0 / 16777216.0) * clipPosition.w, clipPosition.w);
+        if (abs(faceP[2][3]) > 0.5) {
+          if (clipPosition.w > 0.0) {
+            let faceW = max(clipPosition.w, 1e-4);
+            let faceSlope = min((abs(faceP[3][2]) / faceW) * 2.0 * max(faceAcross, faceUp) / max(abs(faceN.z), 0.2), 0.00025);
+            clipPosition.z = min(clipPosition.z + (2.0 * faceSlope + 2.0 / 16777216.0) * faceW, clipPosition.w * 0.999999);
+          }
+        } else {
+          let faceSlope = abs(faceP[2][2]) * 2.0 * max(faceAcross, faceUp) / max(abs(faceN.z), 1e-6);
+          clipPosition.z = min(clipPosition.z + (6.0 * faceSlope + 2.0 / 16777216.0) * clipPosition.w, clipPosition.w);
+        }
       }`
     }
   },
-  gl: { fragment: { end: `{ float faceSlope = max(abs(dFdx(gl_FragCoord.z)), abs(dFdy(gl_FragCoord.z))); gl_FragDepth = gl_FragCoord.z + 6.0 * faceSlope + 2.0 / 16777216.0; }` } }
+  gl: { fragment: { end: `{ float faceSlope = max(abs(dFdx(gl_FragCoord.z)), abs(dFdy(gl_FragCoord.z))); gl_FragDepth = min(gl_FragCoord.z + 6.0 * faceSlope + 2.0 / 16777216.0, 0.999999); }` } }
 }
 
 /** A copy of a shared model in the live town: its colour (already tinted) and opacity from its own material. */
@@ -110,37 +118,92 @@ export const inkLineBit: ShaderBit = {
     vertex: {
       afterTransform: `{
         let lineView = camera.uViewMatrix * modelMatrix;
-        let lineA = (lineView * vec4<f32>(input.aLineStart, 1.0)).xyz;
-        let lineB = (lineView * vec4<f32>(input.aLineEnd, 1.0)).xyz;
-        let lineD = lineB.xy - lineA.xy;
-        let lineL = length(lineD);
-        var lineDir = vec2<f32>(1.0, 0.0);
-        if (lineL > 1e-6) { lineDir = lineD / lineL; }
-        let linePerp = vec2<f32>(-lineDir.y, lineDir.x);
-        // A stroke held between a fewest and a most pixels across: thinner than a pixel it fades instead of breaking up.
-        var lineW = material.lineWidth;
-        var lineFade = 1.0;
-        var lineSoftReach = 1.0;
-        if (material.lineScreen.w > 0.5) {
-          let lineClip = camera.uProjectionMatrix * vec4<f32>(lineA, 1.0);
-          let linePixel = 2.0 * abs(lineClip.w) / (abs(camera.uProjectionMatrix[1][1]) * material.lineScreen.x);
-          let linePx = lineW / linePixel;
-          let lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(lineW / 1.5, 0.45, 2.0));
-          lineW = clamp(linePx, material.lineScreen.y, lineCap) * linePixel;
-          lineFade = clamp(linePx / material.lineScreen.y, 0.25, 1.0);
-          lineSoftReach = max(1.0, 1.5 * linePixel);
+        var lineA = (lineView * vec4<f32>(input.aLineStart, 1.0)).xyz;
+        var lineB = (lineView * vec4<f32>(input.aLineEnd, 1.0)).xyz;
+        let linePMat = camera.uProjectionMatrix;
+        if (abs(linePMat[2][3]) > 0.5) {
+          let lineNear = -max(0.5, abs(linePMat[3][2]) * 0.5);
+          if (lineA.z > lineNear && lineB.z > lineNear) {
+            output.vLineWidth = 1.0;
+            output.vLineFade = 0.0;
+            output.vLineAlong = 0.0;
+            output.vLineAcross = 0.0;
+            output.vLineLength = 0.0;
+            clipPosition = vec4<f32>(0.0, 0.0, 2.0, 1.0);
+          } else {
+            if (lineA.z > lineNear) {
+              lineA = mix(lineA, lineB, (lineNear - lineA.z) / (lineB.z - lineA.z));
+            } else if (lineB.z > lineNear) {
+              lineB = mix(lineB, lineA, (lineNear - lineB.z) / (lineA.z - lineB.z));
+            }
+            let clipA = linePMat * vec4<f32>(lineA, 1.0);
+            let clipB = linePMat * vec4<f32>(lineB, 1.0);
+            let lineH = max(material.lineScreen.x, 1.0);
+            let lineAspect = abs(linePMat[1][1] / max(abs(linePMat[0][0]), 1e-6));
+            let lineWpx = lineH * lineAspect;
+            let sA = vec2<f32>(clipA.x / clipA.w * lineWpx * 0.5, clipA.y / clipA.w * lineH * 0.5);
+            let sB = vec2<f32>(clipB.x / clipB.w * lineWpx * 0.5, clipB.y / clipB.w * lineH * 0.5);
+            let sD = sB - sA;
+            let sL = length(sD);
+            var sDir = vec2<f32>(1.0, 0.0);
+            if (sL > 1e-4) { sDir = sD / sL; }
+            let sPerp = vec2<f32>(-sDir.y, sDir.x);
+            let lineFar = input.aLineCorner.x > 0.5;
+            let clipEnd = select(clipA, clipB, lineFar);
+            let linePixel = 2.0 * abs(clipEnd.w) / (abs(linePMat[1][1]) * lineH);
+            var pxW = material.lineWidth / max(linePixel, 1e-6);
+            var lineFade = 1.0;
+            if (material.lineScreen.w > 0.5) {
+              let lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(material.lineWidth / 1.5, 0.45, 2.0));
+              lineFade = clamp(pxW / material.lineScreen.y, 0.25, 1.0);
+              pxW = clamp(pxW, material.lineScreen.y, lineCap);
+            }
+            let reachPx = pxW * 0.5 + 1.5;
+            let extPx = select(-reachPx, reachPx, lineFar);
+            let offPx = sDir * extPx + sPerp * input.aLineCorner.y * reachPx;
+            output.vLineWidth = pxW;
+            output.vLineFade = lineFade;
+            output.vLineAlong = select(0.0, sL, lineFar) + extPx;
+            output.vLineAcross = input.aLineCorner.y * reachPx;
+            output.vLineLength = sL;
+            clipPosition = vec4<f32>(
+              clipEnd.x + offPx.x * (2.0 / lineWpx) * clipEnd.w,
+              clipEnd.y + offPx.y * (2.0 / lineH) * clipEnd.w,
+              clipEnd.z,
+              clipEnd.w
+            );
+          }
+        } else {
+          let lineD = lineB.xy - lineA.xy;
+          let lineL = length(lineD);
+          var lineDir = vec2<f32>(1.0, 0.0);
+          if (lineL > 1e-6) { lineDir = lineD / lineL; }
+          let linePerp = vec2<f32>(-lineDir.y, lineDir.x);
+          // A stroke held between a fewest and a most pixels across: thinner than a pixel it fades instead of breaking up.
+          var lineW = material.lineWidth;
+          var lineFade = 1.0;
+          var lineSoftReach = 1.0;
+          if (material.lineScreen.w > 0.5) {
+            let lineClip = linePMat * vec4<f32>(lineA, 1.0);
+            let linePixel = 2.0 * abs(lineClip.w) / (abs(linePMat[1][1]) * material.lineScreen.x);
+            let linePx = lineW / linePixel;
+            let lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(lineW / 1.5, 0.45, 2.0));
+            lineW = clamp(linePx, material.lineScreen.y, lineCap) * linePixel;
+            lineFade = clamp(linePx / material.lineScreen.y, 0.25, 1.0);
+            lineSoftReach = max(1.0, 1.5 * linePixel);
+          }
+          output.vLineWidth = lineW;
+          output.vLineFade = lineFade;
+          // One world unit beyond the stroke on every side, for its soft edge at any zoom.
+          let lineReach = lineW * 0.5 + lineSoftReach;
+          let lineFar = input.aLineCorner.x > 0.5;
+          let lineExt = select(-lineReach, lineReach, lineFar);
+          let lineP = select(lineA, lineB, lineFar) + vec3<f32>(lineDir * lineExt + linePerp * input.aLineCorner.y * lineReach, 0.0);
+          output.vLineAlong = select(0.0, lineL, lineFar) + lineExt;
+          output.vLineAcross = input.aLineCorner.y * lineReach;
+          output.vLineLength = lineL;
+          clipPosition = linePMat * vec4<f32>(lineP, 1.0);
         }
-        output.vLineWidth = lineW;
-        output.vLineFade = lineFade;
-        // One world unit beyond the stroke on every side, for its soft edge at any zoom.
-        let lineReach = lineW * 0.5 + lineSoftReach;
-        let lineFar = input.aLineCorner.x > 0.5;
-        let lineExt = select(-lineReach, lineReach, lineFar);
-        let lineP = select(lineA, lineB, lineFar) + vec3<f32>(lineDir * lineExt + linePerp * input.aLineCorner.y * lineReach, 0.0);
-        output.vLineAlong = select(0.0, lineL, lineFar) + lineExt;
-        output.vLineAcross = input.aLineCorner.y * lineReach;
-        output.vLineLength = lineL;
-        clipPosition = camera.uProjectionMatrix * vec4<f32>(lineP, 1.0);
       }`
     },
     fragment: {
@@ -160,34 +223,87 @@ export const inkLineBit: ShaderBit = {
       afterTransform: `{
         vec3 lineA = (uViewMatrix * modelMatrix * vec4(aLineStart, 1.0)).xyz;
         vec3 lineB = (uViewMatrix * modelMatrix * vec4(aLineEnd, 1.0)).xyz;
-        vec2 lineD = lineB.xy - lineA.xy;
-        float lineL = length(lineD);
-        vec2 lineDir = lineL > 1e-6 ? lineD / lineL : vec2(1.0, 0.0);
-        vec2 linePerp = vec2(-lineDir.y, lineDir.x);
-        float lineW = material.lineWidth;
-        float lineFade = 1.0;
-        float lineSoftReach = 1.0;
-        if (material.lineScreen.w > 0.5) {
-          vec4 lineClip = uProjectionMatrix * vec4(lineA, 1.0);
-          float linePixel = 2.0 * abs(lineClip.w) / (abs(uProjectionMatrix[1][1]) * material.lineScreen.x);
-          float linePx = lineW / linePixel;
-          float lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(lineW / 1.5, 0.45, 2.0));
-          lineW = clamp(linePx, material.lineScreen.y, lineCap) * linePixel;
-          lineFade = clamp(linePx / material.lineScreen.y, 0.25, 1.0);
-          lineSoftReach = max(1.0, 1.5 * linePixel);
+        if (abs(uProjectionMatrix[2][3]) > 0.5) {
+          float lineNear = -max(0.5, abs(uProjectionMatrix[3][2]) * 0.5);
+          if (lineA.z > lineNear && lineB.z > lineNear) {
+            vLineWidth = 1.0;
+            vLineFade = 0.0;
+            vLineAlong = 0.0;
+            vLineAcross = 0.0;
+            vLineLength = 0.0;
+            gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+          } else {
+            if (lineA.z > lineNear) {
+              lineA = mix(lineA, lineB, (lineNear - lineA.z) / (lineB.z - lineA.z));
+            } else if (lineB.z > lineNear) {
+              lineB = mix(lineB, lineA, (lineNear - lineB.z) / (lineA.z - lineB.z));
+            }
+            vec4 clipA = uProjectionMatrix * vec4(lineA, 1.0);
+            vec4 clipB = uProjectionMatrix * vec4(lineB, 1.0);
+            float lineH = max(material.lineScreen.x, 1.0);
+            float lineAspect = abs(uProjectionMatrix[1][1] / max(abs(uProjectionMatrix[0][0]), 1e-6));
+            float lineWpx = lineH * lineAspect;
+            vec2 sA = vec2(clipA.x / clipA.w * lineWpx * 0.5, clipA.y / clipA.w * lineH * 0.5);
+            vec2 sB = vec2(clipB.x / clipB.w * lineWpx * 0.5, clipB.y / clipB.w * lineH * 0.5);
+            vec2 sD = sB - sA;
+            float sL = length(sD);
+            vec2 sDir = sL > 1e-4 ? sD / sL : vec2(1.0, 0.0);
+            vec2 sPerp = vec2(-sDir.y, sDir.x);
+            bool lineFar = aLineCorner.x > 0.5;
+            vec4 clipEnd = lineFar ? clipB : clipA;
+            float linePixel = 2.0 * abs(clipEnd.w) / (abs(uProjectionMatrix[1][1]) * lineH);
+            float pxW = material.lineWidth / max(linePixel, 1e-6);
+            float lineFade = 1.0;
+            if (material.lineScreen.w > 0.5) {
+              float lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(material.lineWidth / 1.5, 0.45, 2.0));
+              lineFade = clamp(pxW / material.lineScreen.y, 0.25, 1.0);
+              pxW = clamp(pxW, material.lineScreen.y, lineCap);
+            }
+            float reachPx = pxW * 0.5 + 1.5;
+            float extPx = lineFar ? reachPx : -reachPx;
+            vec2 offPx = sDir * extPx + sPerp * aLineCorner.y * reachPx;
+            vLineWidth = pxW;
+            vLineFade = lineFade;
+            vLineAlong = (lineFar ? sL : 0.0) + extPx;
+            vLineAcross = aLineCorner.y * reachPx;
+            vLineLength = sL;
+            gl_Position = vec4(
+              clipEnd.x + offPx.x * (2.0 / lineWpx) * clipEnd.w,
+              clipEnd.y + offPx.y * (2.0 / lineH) * clipEnd.w,
+              clipEnd.z,
+              clipEnd.w
+            );
+          }
+        } else {
+          vec2 lineD = lineB.xy - lineA.xy;
+          float lineL = length(lineD);
+          vec2 lineDir = lineL > 1e-6 ? lineD / lineL : vec2(1.0, 0.0);
+          vec2 linePerp = vec2(-lineDir.y, lineDir.x);
+          float lineW = material.lineWidth;
+          float lineFade = 1.0;
+          float lineSoftReach = 1.0;
+          if (material.lineScreen.w > 0.5) {
+            vec4 lineClip = uProjectionMatrix * vec4(lineA, 1.0);
+            float linePixel = 2.0 * abs(lineClip.w) / (abs(uProjectionMatrix[1][1]) * material.lineScreen.x);
+            float linePx = lineW / linePixel;
+            float lineCap = max(material.lineScreen.y, material.lineScreen.z * clamp(lineW / 1.5, 0.45, 2.0));
+            lineW = clamp(linePx, material.lineScreen.y, lineCap) * linePixel;
+            lineFade = clamp(linePx / material.lineScreen.y, 0.25, 1.0);
+            lineSoftReach = max(1.0, 1.5 * linePixel);
+          }
+          vLineWidth = lineW;
+          vLineFade = lineFade;
+          float lineHalf = lineW * 0.5;
+          // One world unit beyond the stroke on every side, for its soft edge at any zoom.
+          float lineReach = lineHalf + lineSoftReach;
+          bool lineFar = aLineCorner.x > 0.5;
+          float lineExt = lineFar ? lineReach : -lineReach;
+          vec3 lineP = (lineFar ? lineB : lineA) + vec3(lineDir * lineExt + linePerp * aLineCorner.y * lineReach, 0.0);
+          vLineAlong = (lineFar ? lineL : 0.0) + lineExt;
+          vLineAcross = aLineCorner.y * lineReach;
+          vLineLength = lineL;
+          gl_Position = uProjectionMatrix * vec4(lineP, 1.0);
         }
-        vLineWidth = lineW;
-        vLineFade = lineFade;
-        float lineHalf = lineW * 0.5;
-        // One world unit beyond the stroke on every side, for its soft edge at any zoom.
-        float lineReach = lineHalf + lineSoftReach;
-        bool lineFar = aLineCorner.x > 0.5;
-        float lineExt = lineFar ? lineReach : -lineReach;
-        vec3 lineP = (lineFar ? lineB : lineA) + vec3(lineDir * lineExt + linePerp * aLineCorner.y * lineReach, 0.0);
-        vLineAlong = (lineFar ? lineL : 0.0) + lineExt;
-        vLineAcross = aLineCorner.y * lineReach;
-        vLineLength = lineL;
-        gl_Position = uProjectionMatrix * vec4(lineP, 1.0);
       }`
     },
     fragment: {
