@@ -871,9 +871,6 @@ body.walking #fp {
   .search {
     flex: 1 1 140px;
   }
-  .tools .tool:nth-child(3) {
-    display: none;
-  }
   /* the info panel as a sheet from the bottom */
   .info {
     top: auto;
