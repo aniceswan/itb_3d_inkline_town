@@ -104,7 +104,6 @@ i {
   box-shadow: 0 2px 0 var(--shadow);
 }
 .tool,
-.speeds button,
 .controls button,
 .modes button,
 .action,
@@ -124,7 +123,6 @@ i {
   transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
 }
 .tool:active,
-.speeds button:active,
 .controls button:active,
 .modes button:active,
 .action:active,
@@ -134,14 +132,12 @@ i {
   box-shadow: 0 0 0 var(--ink);
 }
 .tool:hover,
-.speeds button:hover,
 .controls button:hover,
 .modes button:hover,
 .action:hover,
 .chips button:hover {
   background: #fff;
 }
-.speeds button[aria-pressed="true"],
 .controls button[aria-pressed="true"],
 .modes button[aria-pressed="true"],
 .action[aria-pressed="true"] {
@@ -245,81 +241,6 @@ i {
   display: flex;
   gap: 6px;
   margin-left: auto;
-}
-
-/* ----------------------------------------------------------------- clock */
-
-.clock {
-  position: fixed;
-  top: calc(var(--gap) * 2 + var(--tap) + 8px + var(--safe-t));
-  left: calc(var(--gap) + var(--safe-l));
-  width: 262px;
-  padding: 10px 12px 12px;
-}
-.time {
-  display: flex;
-  width: 100%;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-.time span {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-.time b {
-  font-size: 26px;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.speeds {
-  display: flex;
-  gap: 4px;
-  margin: 8px 0 2px;
-}
-.speeds button {
-  flex: 1;
-  min-width: 0;
-  padding: 0 2px;
-  font-size: 11px;
-}
-.clock.folded .more {
-  display: none;
-}
-.counts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin: 10px 0 8px;
-}
-.counts div {
-  padding: 5px 8px;
-  border: 1px dashed var(--rule);
-  border-radius: 6px;
-}
-.counts dt {
-  font-size: 10px;
-  color: var(--muted);
-}
-.counts dd {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 11px;
 }
 
 /* ----------------------------------------------------------------- info panel */
@@ -602,19 +523,6 @@ body.touch .tilt input {
   white-space: nowrap;
   font-size: 12px;
 }
-.hint {
-  position: fixed;
-  left: calc(var(--gap) + var(--safe-l));
-  bottom: calc(var(--gap) + 22px + var(--safe-b));
-  max-width: calc(100vw - 560px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 6px 12px;
-  font-size: 11px;
-  color: var(--ink-soft);
-  white-space: nowrap;
-  pointer-events: none;
-}
 .credit {
   position: fixed;
   left: calc(var(--gap) + var(--safe-l));
@@ -731,10 +639,6 @@ body.walking #fp {
   background: var(--paper);
   box-shadow: 0 2px 0 var(--ink);
 }
-body.walking .clock .more {
-  display: none;
-}
-
 /* ----------------------------------------------------------------- dialogs: menu, settings, about */
 
 .dialog {
@@ -941,9 +845,6 @@ body.walking .clock .more {
   .modes button span {
     display: none;
   }
-  .hint {
-    display: none;
-  }
 }
 @media (max-width: 760px), (max-height: 560px) {
   :root {
@@ -960,13 +861,6 @@ body.walking .clock .more {
   }
   .tools .tool:nth-child(3) {
     display: none;
-  }
-  .clock {
-    width: 214px;
-    padding: 8px 10px;
-  }
-  .time b {
-    font-size: 20px;
   }
   /* the info panel as a sheet from the bottom */
   .info {
@@ -994,9 +888,6 @@ body.walking .clock .more {
   }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  .clock {
-    top: calc(var(--gap) * 3 + (var(--tap) + 6px) * 2 + var(--safe-t));
-  }
   .info {
     top: auto;
   }
@@ -1005,9 +896,6 @@ body.walking .clock .more {
 @media (min-width: 761px) and (max-width: 1180px) {
   .info {
     width: min(340px, 42vw);
-  }
-  .clock {
-    width: 236px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

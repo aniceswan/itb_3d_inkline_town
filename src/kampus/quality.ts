@@ -20,19 +20,19 @@ export interface Quality {
 export const qualities: Record<QualityId, Quality> = {
   hemat: {
     id: "hemat", label: "Hemat", note: "Tablet atau laptop lama: resolusi layar biasa, pohon sederhana.",
-    resolution: (dpr) => Math.min(dpr, 1.25), treeSides: 6, treeVariety: false, people3d: 80, lights: false, surroundings: false
+    resolution: (dpr) => Math.min(dpr, 1.25), treeSides: 6, treeVariety: false, people3d: 0, lights: true, surroundings: false
   },
   seimbang: {
-    id: "seimbang", label: "Seimbang", note: "Tajam di layar retina, lampu malam, orang 3D secukupnya.",
-    resolution: (dpr) => Math.min(dpr, 2), treeSides: 9, treeVariety: true, people3d: 220, lights: true, surroundings: true
+    id: "seimbang", label: "Seimbang", note: "Tajam di layar retina, lampu malam, pohon beragam.",
+    resolution: (dpr) => Math.min(dpr, 2), treeSides: 9, treeVariety: true, people3d: 0, lights: true, surroundings: true
   },
   tinggi: {
-    id: "tinggi", label: "Tinggi", note: "Supersampling 1,5×: garis dan tepi halus saat di-zoom; pohon beragam, lebih banyak orang 3D.",
-    resolution: (dpr) => Math.min(dpr * 1.5, 3), treeSides: 14, treeVariety: true, people3d: 450, lights: true, surroundings: true
+    id: "tinggi", label: "Tinggi", note: "Supersampling 1,5×: garis dan tepi halus saat di-zoom, pohon beragam.",
+    resolution: (dpr) => Math.min(dpr * 1.5, 3), treeSides: 14, treeVariety: true, people3d: 0, lights: true, surroundings: true
   },
   ultra: {
     id: "ultra", label: "Ultra", note: "Supersampling 2× untuk kartu grafis kuat dan tangkapan layar.",
-    resolution: (dpr) => Math.min(dpr * 2, 4), treeSides: 18, treeVariety: true, people3d: 800, lights: true, surroundings: true
+    resolution: (dpr) => Math.min(dpr * 2, 4), treeSides: 18, treeVariety: true, people3d: 0, lights: true, surroundings: true
   }
 }
 
