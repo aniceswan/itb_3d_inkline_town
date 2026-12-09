@@ -44,7 +44,8 @@ export const treeSize: Record<TreeKind, { readonly height: readonly [number, num
 const greens = [0x5f8f45, 0x6d9a4c, 0x557f44, 0x7aa556]
 const needles = 0x3f6b40
 const fronds = 0x6f9b47
-const blossoms = [0xa98fd0, 0xd9653f, 0xe293b4]
+export const BOUGAINVILLEA = 3
+const blossoms = [0xa98fd0, 0xd9653f, 0xe293b4, 0xc24f97]
 const bark = [0x7a6552, 0x5e4c3d]
 const SHADES = 4
 const shadeOf = (base: number, level: number) => {
@@ -70,7 +71,8 @@ const hash = (a: number, b: number) => {
  * Gerumbul daun: bola pipih bersisi `n` yang permukaannya bergelombang, tiap sisi diwarnai menurut arah
  * hadapnya terhadap cahaya (dengan sedikit acak supaya tampak seperti daun), garis tinta di siluetnya.
  */
-function clump(d: Drawing, cx: number, cy: number, cz: number, r: number, rz: number, base: number, n: number, seed: number, flower = -1) {
+/** Gumpalan daun (atau bunga: `flower` indeks `blossoms`, 3 = bugenvil) yang disinari matahari. */
+export function clump(d: Drawing, cx: number, cy: number, cz: number, r: number, rz: number, base: number, n: number, seed: number, flower = -1, outline = 0.8) {
   const lat = Math.max(3, Math.round(n / 2)), start = d.asset.faces.length
   const ring: Array<Array<[number, number, number]>> = []
   for (let j = 0; j <= lat; j++) {
@@ -97,7 +99,7 @@ function clump(d: Drawing, cx: number, cy: number, cz: number, r: number, rz: nu
       const color = flower >= 0 && hash(seed * 13 + i * 3, j) < 0.55 ? shadeOf(blossoms[flower]!, Math.min(level, 2)) : shadeOf(base, level)
       d.face(pts.map(([x, y, z]): Vertex => P(x, y, z)), color, 0)
     }
-  d.volume(start, 0.8)
+  if (outline > 0) d.volume(start, outline)
 }
 
 /** Batang meruncing bersisi lima, dari (x, y, z0) ke (tx, ty, z1). */

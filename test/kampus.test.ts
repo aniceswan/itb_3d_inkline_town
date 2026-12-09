@@ -189,3 +189,16 @@ test("the older buildings in L and U shapes get a roof over every wing", () => {
   const area = fisika.wings.reduce((s, w) => s + w.length * w.width, 0)
   assert.ok(Math.abs(area - fisika.area) / fisika.area < 0.12, `wings ${Math.round(area)} m² for ${Math.round(fisika.area)} m²`)
 })
+
+test("the front gate on Jl. Ganesha: the bronze drum under its flagpole, the lanes open under the pergola", async () => {
+  const { flagpole, inGate } = await import("../src/kampus/gate.ts")
+  // the flagpole where OSM has it, between the two lanes
+  assert.deepEqual(flagpole, [3.3, -207.2])
+  const lanes = campus.data.roads.filter((r) => r.k === "service" && r.p.some((p) => Math.abs(p[1] + 212) < 1) && r.p.some((p) => Math.abs(p[0] - flagpole[0]) < 7))
+  assert.equal(lanes.length, 2)
+  // no tree grows in the gate, and every tile's faces have a real colour
+  const trees = plantTrees(campus)
+  assert.ok(!trees.some((t) => inGate(t.x, t.y)))
+  const tiles = drawGround(campus, trees, { sides: 8, variety: true })
+  for (const t of tiles) for (const f of t.drawing.asset.faces) assert.ok(Number.isInteger(f.color) && f.color >= 0, `a face of ${t.key} without a colour`)
+})

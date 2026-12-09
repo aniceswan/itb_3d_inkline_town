@@ -1,6 +1,6 @@
 /**
  * Tugu dan penanda kecil di kampus ITB yang tak tercatat sebagai gedung di OpenStreetMap. Letaknya dari OSM
- * (Tugu Soekarno: bundaran `way 376626831`; Monumen Kubus: `tourism=artwork`) atau dari foto (tugu perunggu
+ * (gerbang depan: tiang bendera `man_made=flagpole`; Tugu Soekarno: bundaran `way 376626831`; Monumen Kubus: `tourism=artwork`) atau dari foto (tugu perunggu
  * bertuliskan "Institut Teknologi Bandung" di pulau jalan antara lajur masuk dan keluar gerbang Jl. Ganesha,
  * foto "A2613-ITB-Gerbang depan.jpg"). Meter dari tengah kampus.
  */
@@ -14,7 +14,7 @@ export interface Landmark {
 }
 
 export const landmarks: ReadonlyArray<Landmark> = [
-  { kind: "tugu-gerbang", name: "Tugu gerbang ITB", x: 3.5, y: -203 },
+  { kind: "tugu-gerbang", name: "Gerbang depan ITB", x: 3.3, y: -207.2 },
   { kind: "tugu-soekarno", name: "Tugu Soekarno", x: -3, y: 32 },
   { kind: "kubus", name: "Monumen Kubus", x: 7, y: -236 }
 ]

@@ -9,6 +9,7 @@ import { GridIndex, inside, seeded, toSegment } from "./geo.ts"
 import { CELL_M, flat, P } from "./ink.ts"
 import { drawTree, treeSize, type Tree, type TreeKind, type TreeLook } from "./trees.ts"
 import { landmarks, type Landmark } from "./data/landmarks.ts"
+import { drawCubes, drawFrontGate, inGate } from "./gate.ts"
 
 export type { Tree, TreeLook } from "./trees.ts"
 import type { AreaKind, OsmRoad, Xy } from "./types.ts"
@@ -47,7 +48,7 @@ export function plantTrees(campus: Campus): Array<Tree> {
   const water = campus.data.areas.filter((a) => a.k === "air" || a.k === "lapangan" || a.k === "parkir")
   const [x0, y0, x1, y1] = campus.data.area
   const clear = (x: number, y: number, margin: number) => {
-    if (x < x0 || x > x1 || y < y0 || y > y1) return false
+    if (x < x0 || x > x1 || y < y0 || y > y1 || inGate(x, y)) return false
     for (const f of buildings.near(x, y)) if (inside(x, y, f) || nearRing(x, y, f, margin)) return false
     for (const s of roads.near(x, y)) if (toSegment(x, y, s.a, s.b).distance < s.w / 2 + margin * 0.6) return false
     for (const a of water) if (inside(x, y, a.p)) return false
@@ -208,7 +209,8 @@ export function drawGround(campus: Campus, trees: ReadonlyArray<Tree>, look: Tre
     if (r.c) drawCorridor(d, r)
   }
   for (const t of trees) drawTree(tile(t.x, t.y), t, look)
-  for (const m of landmarks) drawLandmark(tile(m.x, m.y), m)
+  for (const m of landmarks) if (m.kind === "tugu-gerbang") drawFrontGate(tile)
+  else drawLandmark(tile(m.x, m.y), m)
   return [...tiles].map(([key, drawing]) => ({ key, drawing }))
 }
 
@@ -277,13 +279,6 @@ export function drawSurroundings(campus: Campus): { plain: Drawing; town: Drawin
 function drawLandmark(d: Drawing, m: Landmark) {
   const u = m.x / CELL_M, v = -m.y / CELL_M
   switch (m.kind) {
-    case "tugu-gerbang":
-      // a bronze drum, green with age, on a low stone base, on its kerbed island
-      flat(d, disc(m.x, m.y, 3.2, 14), 0.18, 0xdedbd2, 1)
-      d.cylinder(u, v, 2.0 / CELL_M, 1.8, 6, 0x8d8b84, 0xa9a7a0, 1, 14)
-      d.cylinder(u, v, 1.75 / CELL_M, 7.8, 17, 0x5f8a7c, 0x7ea597, 1, 16)
-      d.cylinder(u, v, 1.9 / CELL_M, 24.8, 1.6, 0x4f7568, 0x6f9588, 1, 16)
-      break
     case "tugu-soekarno": {
       // a white stone portal, its tablet inside, on a round paved plaza
       flat(d, disc(m.x, m.y, 5.5, 16), 0.16, 0xe9e6dd, 1)
@@ -301,25 +296,9 @@ function drawLandmark(d: Drawing, m: Landmark) {
       box(-0.8, 0.8, -0.15, 0.15, 0.16, 3.2, 0x8f8d86)
       break
     }
-    case "kubus": {
-      // a cube balanced on one corner
-      const s = 1.4, z = s * Math.sqrt(3)
-      const corner = (i: number, j: number, k: number) => {
-        // rotate the cube so its long diagonal stands upright
-        const x = (i - 0.5) * 2 * s, y = (j - 0.5) * 2 * s, w = (k - 0.5) * 2 * s
-        const a = Math.PI / 4, b = Math.atan(Math.SQRT1_2)
-        const x1 = x * Math.cos(a) - y * Math.sin(a), y1 = x * Math.sin(a) + y * Math.cos(a)
-        const y2 = y1 * Math.cos(b) - w * Math.sin(b), z2 = y1 * Math.sin(b) + w * Math.cos(b)
-        return P(m.x + x1, m.y + y2, 0.4 + z + z2)
-      }
-      const faces: ReadonlyArray<ReadonlyArray<readonly [number, number, number]>> = [
-        [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[0, 0, 1], [0, 1, 1], [1, 1, 1], [1, 0, 1]],
-        [[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 0, 0]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]],
-        [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0]]
-      ]
-      faces.forEach((f, i) => d.face(f.map(([a, b, c]) => corner(a, b, c)), [0xb7b3a8, 0xd6d2c7, 0xa29e93][i % 3]!, 1))
-      flat(d, disc(m.x, m.y, 1.2, 10), 0.3, 0x8f8d86, 1)
+    case "kubus":
+      drawCubes(d, m.x, m.y)
       break
-    }
+
   }
 }
