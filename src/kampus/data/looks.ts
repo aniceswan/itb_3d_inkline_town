@@ -2,7 +2,6 @@
  * Rupa gedung yang dicocokkan dengan foto (Wikimedia Commons, seri "A2613-ITB-…", 2025): jumlah lantai,
  * bentuk atap dan warna dinding yang tak tercatat di OpenStreetMap. Jumlah lantai dihitung dari foto, jadi perkiraan.
  * Gedung yang tak ada di sini memakai tebakan dari jenis dan tapaknya (`styleOf` di campus.ts).
- * Tabel di sini untuk ITB; kampus lain punya tabelnya sendiri (mis. `data/ub/looks.ts`).
  */
 import type { Style } from "../campus.ts"
 
@@ -21,16 +20,13 @@ export interface Look {
   readonly glassStrip?: boolean
   readonly fins?: boolean
   readonly band?: number
-  /** Atap limas bersusun (tingkat di atas atap utama) dan menara runcing di puncaknya. */
-  readonly tiers?: number
-  readonly spire?: boolean
   /** Foto acuan (nama berkas di Wikimedia Commons). */
   readonly photo: string
 }
 
-export const white: readonly [number, number] = [0xf3f2ee, 0xc9c8c2]
+const white: readonly [number, number] = [0xf3f2ee, 0xc9c8c2]
 const greyBlue: readonly [number, number] = [0xc8d0d8, 0x97a3ae]
-export const concrete: readonly [number, number] = [0xd9d6ce, 0xaaa69c]
+const concrete: readonly [number, number] = [0xd9d6ce, 0xaaa69c]
 const salmon: readonly [number, number] = [0xe9ae9c, 0xc08473]
 const terracotta = 0x9c4a30
 
@@ -60,7 +56,7 @@ export const looks: ReadonlyArray<readonly [RegExp, Look]> = [
   [/^Fisika$/i, { roof: 0x55585b, photo: "A2613-ITB-Gedung fisika.jpg" }]
 ]
 
-export function lookIn(table: ReadonlyArray<readonly [RegExp, Look]>, name: string): Look | null {
-  for (const [re, look] of table) if (re.test(name)) return look
+export function lookOf(name: string): Look | null {
+  for (const [re, look] of looks) if (re.test(name)) return look
   return null
 }

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { loadCampus } from "../src/kampus/campus.ts"
-import { site } from "../src/kampus/sites/itb.ts"
 import { WalkGraph } from "../src/kampus/walk.ts"
 import { CampusSim, DAY } from "../src/kampus/sim.ts"
 import { drawBuilding } from "../src/kampus/models.ts"
@@ -14,7 +13,7 @@ import { Drawing } from "../src/render/pixi3d/assets/primitives.ts"
 import { vertex3 } from "../src/render/pixi3d/assets/space.ts"
 import { makePerson } from "../src/render/pixi3d/assets/people.ts"
 
-const campus = loadCampus(site)
+const campus = loadCampus()
 const graph = new WalkGraph(campus)
 const named = (re: RegExp) => campus.buildings.find((b) => re.test(b.name))
 
@@ -144,7 +143,7 @@ test("every plan is in order and goes somewhere with a door", () => {
 })
 
 test("every building history entry finds its building and cites https sources", () => {
-  const campus = loadCampus(site)
+  const campus = loadCampus()
   for (const [re, info] of buildingInfo) {
     assert.ok(campus.buildings.some((b) => re.test(b.name)), `no building for ${re}`)
     assert.ok(info.sources.length > 0 && info.history.length > 0, `${re} needs history and sources`)
@@ -158,7 +157,7 @@ test("every building history entry finds its building and cites https sources", 
 })
 
 test("the surroundings draw finite and the mountains stand far off", () => {
-  const s = drawSurroundings(loadCampus(site))
+  const s = drawSurroundings(loadCampus())
   for (const d of [s.plain, s.town, s.mountains]) assert.ok(JSON.stringify(d.asset).match(/null|NaN/) === null)
   assert.ok(s.mountains.asset.faces.length > 100 && s.town.asset.faces.length > 1000)
 })

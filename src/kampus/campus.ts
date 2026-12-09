@@ -3,8 +3,8 @@
  * gaya atap, dan pintunya ke jaringan jalan setapak (lihat `walk.ts`).
  * Semua dalam meter, skala asli: satu lantai kampus 4 m, satu lantai rumah 3,2 m, orang 1,7 m.
  */
-import { lookIn, type Look } from "./data/looks.ts"
-import type { Site } from "./site.ts"
+import { lookOf, type Look } from "./data/looks.ts"
+import { OSM_CAMPUS } from "./data/osm.ts"
 import { areaOf, centroidOf, rectOf, type Rect } from "./geo.ts"
 import type { BuildingKind, OsmBuilding, OsmCampus, Xy } from "./types.ts"
 
@@ -64,15 +64,10 @@ export function styleOf(b: OsmBuilding, rect: Rect, fill: number): Style {
   return "datar"
 }
 
-function makeBuilding(b: OsmBuilding, site: Site): Building {
+function makeBuilding(b: OsmBuilding): Building {
   const rect = rectOf(b.p), area = Math.abs(areaOf(b.p)), fill = area / (rect.length * rect.width)
-  let look = b.n ? lookIn(site.looks, b.n) : null
-  let style = look?.style ?? styleOf(b, rect, fill)
-  // a campus's usual building, where the photos show one (UB: cream walls under a dark hipped roof)
-  if (!look && style === "tumpang" && site.campusLook) {
-    look = site.campusLook
-    style = look.style ?? style
-  }
+  const look = b.n ? lookOf(b.n) : null
+  const style = look?.style ?? styleOf(b, rect, fill)
   const campus = b.c === 1
   const residential = !campus && (b.k === "rumah" || b.k === "toko" || b.k === "lain")
   const levels = look?.levels ?? b.l ?? (b.k === "rumah" ? (hashOf(b.id) < 0.55 ? 1 : 2) : defaultLevels[b.k])
@@ -107,13 +102,12 @@ function makeBuilding(b: OsmBuilding, site: Site): Building {
 }
 
 export interface Campus {
-  readonly site: Site
   readonly data: OsmCampus
   readonly buildings: ReadonlyArray<Building>
   readonly byId: ReadonlyMap<number, Building>
 }
 
-export function loadCampus(site: Site): Campus {
-  const data = site.osm, buildings = data.buildings.map((b) => makeBuilding(b, site))
-  return { site, data, buildings, byId: new Map(buildings.map((b) => [b.id, b])) }
+export function loadCampus(data: OsmCampus = OSM_CAMPUS): Campus {
+  const buildings = data.buildings.map(makeBuilding)
+  return { data, buildings, byId: new Map(buildings.map((b) => [b.id, b])) }
 }

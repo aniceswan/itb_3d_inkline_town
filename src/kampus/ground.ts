@@ -36,7 +36,7 @@ export interface Tree {
   readonly color: number
 }
 
-/** Pohon dari OSM, ditambah pohon di taman, hutan kota, dan sepanjang jalan kampus (kampus yang rimbun). */
+/** Pohon dari OSM, ditambah pohon di taman, hutan kota, dan sepanjang jalan kampus (ITB kampus yang rimbun). */
 export function plantTrees(campus: Campus): Array<Tree> {
   const random = seeded(1920)
   const buildings = new GridIndex<ReadonlyArray<Xy>>(30)
@@ -83,7 +83,7 @@ export function plantTrees(campus: Campus): Array<Tree> {
   }
   // along the campus's roads and walks, and the town's avenues (Jl. Ganesha, Jl. Tamansari, Jl. Djuanda)
   for (const r of campus.data.roads) {
-    const avenue = campus.site.avenues.test(r.n ?? "")
+    const avenue = /Ganesha|Tamansari|Djuanda|Siliwangi|Dayang Sumbi|Boulevard/i.test(r.n ?? "")
     const onCampus = r.p.some(([x, y]) => inside(x, y, campus.data.campus))
     if (!avenue && !onCampus) continue
     if (r.k === "steps" || r.k === "corridor") continue
@@ -183,7 +183,7 @@ export function drawGround(campus: Campus, trees: ReadonlyArray<Tree>, look: Tre
     const key = tileOf(x, y)
     let d = tiles.get(key)
     if (!d) {
-      d = new Drawing(`tanah-${key}`, "Lantai peta", `${campus.site.short} dari OpenStreetMap`)
+      d = new Drawing(`tanah-${key}`, "Lantai peta", "Kampus ITB dari OpenStreetMap")
       tiles.set(key, d)
     }
     return d
@@ -235,10 +235,11 @@ export function drawGround(campus: Campus, trees: ReadonlyArray<Tree>, look: Tre
 
 /**
  * Beyond the map: a wide plain of town under it (for low and first-person views to a horizon), and the
- * mountains round the town (the site's `peaks`), for the first-person view only.
+ * mountains round the Bandung basin, for the first-person view only: Tangkuban Parahu to the north on the
+ * campus's axis, Burangrang, Bukit Tunggul and Manglayang, and the southern rim (Malabar, Patuha) far off.
  */
 export function drawSurroundings(campus: Campus): { plain: Drawing; town: Drawing; mountains: Drawing } {
-  const plain = new Drawing("dataran", campus.site.city, "")
+  const plain = new Drawing("dataran", "Kota Bandung", "")
   const [x0, y0, x1, y1] = campus.data.area, R = 1600, FAR = 12000
   const ring: Array<Xy> = [[-R, -R], [R, -R], [R, R], [-R, R]]
   // a square with the map cut out, in four strips, so the two never share a plane
@@ -269,9 +270,12 @@ export function drawSurroundings(campus: Campus): { plain: Drawing; town: Drawin
     }
     town.face(pts.map(([px, py]) => P(px, py, h)), rand() < 0.55 ? 0xd59b82 : 0xeeebe3, 0.6)
   }
-  const mountains = new Drawing("gunung", `Gunung di sekeliling ${campus.site.city}`, "")
-  // [bearing from north (deg), distance (km), height above campus (m), half width (km)]: see the site
-  const peaks = campus.site.peaks
+  const mountains = new Drawing("gunung", "Gunung di sekeliling Bandung", "")
+  // [bearing from north (deg), distance (km), height above campus (m), half width (km)]
+  const peaks: Array<[number, number, number, number]> = [
+    [2, 17, 1330, 9], [-28, 21, 1300, 6], [-48, 26, 900, 7], [28, 17, 1450, 5], [62, 14, 600, 4], [80, 18, 500, 6],
+    [178, 32, 1500, 10], [205, 33, 1300, 8], [150, 30, 1100, 9], [230, 30, 900, 9], [-80, 22, 450, 9], [110, 24, 700, 9]
+  ]
   const shade = [0xc4cfd6, 0xb8c5cf, 0xcdd6dc]
   peaks.forEach(([bearing, km, height, half], i) => {
     const b = (bearing * Math.PI) / 180, cx = Math.sin(b) * km * 1000, cy = Math.cos(b) * km * 1000

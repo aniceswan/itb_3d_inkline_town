@@ -1,4 +1,4 @@
-# Tinta Ganesha — Simulasi Kampus ITB (dan Tinta Brawijaya, Kampus UB)
+# Tinta Ganesha — Simulasi Kampus ITB
 
 **Peta 3D kampus ITB Ganesha dalam ukuran asli, dengan simulasi kehidupan kampus sehari-hari.**
 Semua gedung dari OpenStreetMap berdiri di tempat dan tapak aslinya; Aula Barat, Aula Timur, Labtek,
@@ -23,17 +23,8 @@ siang di kantin, salat di Salman, bersantai di taman, lalu pulang, berjalan di j
 - Alamat bisa membawa keadaan awal: `?jam=12.30&hari=4&laju=300&gedung=Labtek%20V`
   (`hari` 0 = Senin; `laju` 0/1/10/60/300) atau `?x=-65&y=-140&zoom=8&arah=30&sudut=35` (meter dari tengah kampus),
   `?mode=jalan`, `?kualitas=tinggi`, `?menu=0` (tanpa menu pembuka), `?label=0`.
-- Rupa gedung dicocokkan dengan foto (Wikimedia Commons): `src/kampus/data/looks.ts` (ITB) dan
-  `src/kampus/data/ub/looks.ts` (UB) memberi jumlah lantai, bentuk atap dan warna per gedung.
-- **Kampus kedua: Universitas Brawijaya, Malang** (`?kampus=ub`, atau tautan "Kampus lain" di menu): 908 gedung
-  OSM (222 di kampus), Gedung Rektorat bermenara dengan atap limas bersusun, Samantha Krida, Masjid Raden Patah,
-  gedung baru berbata ekspos; Arjuno, Kawi, Tengger dan Semeru di cakrawala; sejarah sejak 1957 di
-  `src/kampus/data/ub/info.ts`. Setiap kampus didefinisikan di `src/kampus/sites/` (lihat `src/kampus/site.ts`).
-- Data peta: `python3 alat-itb/kampus.py itb` (atau `ub`) membaca `referensi/osm/itb.osm` (`ub.osm`, dari
-  `https://api.openstreetmap.org/api/0.6/map?bbox=112.6075,-7.9595,112.6215,-7.9443`) dan menulis
-  `src/kampus/data/osm.ts` (`src/kampus/data/ub/osm.ts`).
-- Kode: `src/kampus/` (data, jaringan jalan, model gedung, simulasi, halaman); tes di `test/kampus.test.ts`
-  dan `test/kampus-ub.test.ts`.
+- Data peta: `python3 alat-itb/kampus.py` membaca `referensi/osm/itb.osm` dan menulis `src/kampus/data/osm.ts`.
+- Kode: `src/kampus/` (data, jaringan jalan, model gedung, simulasi, halaman); tes di `test/kampus.test.ts`.
 
 Peta © kontributor OpenStreetMap (ODbL). Penggambar bergaya tinta dan modelnya berbasis Inkline Town
 oleh Sandro Maglione (Apache-2.0, lihat `NOTICE`); README asli Inkline Town ada di bawah ini.

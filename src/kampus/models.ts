@@ -10,7 +10,7 @@
 import { Drawing, mix, palette, type Vertex } from "../render/pixi3d/assets/primitives.ts"
 import { hashOf, type Building } from "./campus.ts"
 import { insetRing, nearestOnRing, onRect, rectCorners, type Rect } from "./geo.ts"
-import { along, CELL_M, flat, isConvex, lit, P, wall } from "./ink.ts"
+import { along, CELL_M, flat, lit, P, wall } from "./ink.ts"
 import type { Door } from "./walk.ts"
 import type { Xy } from "./types.ts"
 
@@ -222,9 +222,9 @@ export function drawBuilding(d: Drawing, b: Building, doorAt?: Door) {
     case "tajug": {
       flat(d, ring, b.eave, 0xd8d3c6, 0)
       const z1 = b.eave + rise * 0.42
-      skirt(d, r, 1.2, b.eave, -r.width * 0.22, z1, b.look?.roof ?? sirap)
+      skirt(d, r, 1.2, b.eave, -r.width * 0.22, z1, sirap)
       rectWalls(d, r, -r.width * 0.22, z1, z1 + 1, colors, 0.8)
-      hipRoof(d, r, -r.width * 0.2, z1 + 1, b.top - 0.8, b.look?.roof ?? sirap)
+      hipRoof(d, r, -r.width * 0.2, z1 + 1, b.top - 0.8, sirap)
       const top = onRect(r, 0, 0)
       d.line([P(top[0], top[1], b.top - 0.8), P(top[0], top[1], b.top)], 1.6, 0xc9a54a)
       break
@@ -467,24 +467,7 @@ function limas(d: Drawing, b: Building, doorAt?: Door) {
   if (doorAt) door(d, ring, doorAt.at, 2.4, 2.7, b.base)
   flat(d, ring, b.eave, 0xd8d3c6, 0)
   const color = look?.roof ?? 0x9c4a30
-  if (ring.length <= 4 || !isConvex(ring)) {
-    hipRoof(d, r, 1.8, b.eave, b.top, color)
-    // a tower's roof in tiers, each over a short band of wall, and a spire (Rektorat UB)
-    let z = b.top - 0.6, k = 1
-    for (let t = 0; t < (look?.tiers ?? 0); t++) {
-      k *= 0.58
-      const rr = { ...r, length: Math.max(4, r.length * k), width: Math.max(4, r.width * k) }
-      const z1 = z + 3.4, z2 = z1 + Math.min(rr.width * 0.32, 4.5)
-      rectWalls(d, rr, 0, z, z1, colors, 0.8)
-      hipRoof(d, rr, 1.4, z1, z2, color)
-      z = z2 - 0.4
-    }
-    if (look?.spire) {
-      const [sx, sy] = onRect(r, 0, 0)
-      d.line([P(sx, sy, z), P(sx, sy, z + 7)], 1.5, 0x55585b)
-    }
-    return
-  }
+  if (ring.length <= 4) return hipRoof(d, r, 1.8, b.eave, b.top, color)
   // an outline with more corners (the octagons): a roof following it, from wide eaves up to a short ridge
   const outer = insetRing(ring, -1.8), inner = insetRing(ring, Math.max(0.5, r.width / 2 - 1.2))
   const { light, dark } = roofOf(color)

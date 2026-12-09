@@ -913,12 +913,3 @@ body.walking #fp {
     animation: none;
   }
 }
-.campuses {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: var(--ink-soft);
-}
-.campuses a {
-  color: var(--accent);
-  font-weight: 600;
-}

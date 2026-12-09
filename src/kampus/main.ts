@@ -1,6 +1,5 @@
 /**
- * Tinta Ganesha / Tinta Brawijaya: peta 3D kampus (ITB Ganesha, Universitas Brawijaya) dalam ukuran asli.
- * Kampusnya dipilih dengan `?kampus=ub` (lihat `site.ts`); tanpa itu ITB.
+ * Tinta Ganesha: peta 3D kampus ITB Ganesha dalam ukuran asli.
  * Gedung dan jalan dari OpenStreetMap, digambar dengan gaya tinta Inkline Town.
  * Dua cara melihat: peta (ortografis, diputar 360° dan dimiringkan 1–90°) dan jalan kaki (perspektif, setinggi mata).
  */
@@ -13,14 +12,13 @@ import { Drawing } from "../render/pixi3d/assets/primitives.ts"
 import { holdStrokes } from "../render/pixi3d/materials.ts"
 import { labViewer } from "../labs/viewer.ts"
 import { kindLabel, loadCampus, type Building } from "./campus.ts"
-import type { BuildingInfo } from "./data/info.ts"
+import { campusStory, infoOf, type BuildingInfo } from "./data/info.ts"
 import { drawGround, drawSurroundings, plantTrees, tileOf } from "./ground.ts"
 import { inside, nearestOnRing } from "./geo.ts"
 import { P } from "./ink.ts"
 import { drawBuilding, drawLightsInto } from "./models.ts"
 import { qualities, saveQuality, savedQuality, type Quality, type QualityId } from "./quality.ts"
 import { WalkGraph } from "./walk.ts"
-import { infoIn, siteIdOf, sites, type SiteId } from "./site.ts"
 import "./style.css"
 
 /** Satuan dunia per meter (sama ke segala arah: 1 petak 3,919 m = 45,25 satuan, 1 m tinggi = 11,55 satuan). */
@@ -45,16 +43,6 @@ const say = (text: string) => {
 }
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
-// ------------------------------------------------------------------ which campus
-
-const siteId: SiteId = siteIdOf(new URLSearchParams(location.search).get("kampus") ?? document.documentElement.dataset.kampus)
-const site = await sites[siteId].load()
-const infoOf = (b: Building) => infoIn(site, b)
-document.title = `${site.brand} | Peta 3D ${site.short}`
-const loadingTitle = loading?.querySelector("b")
-if (loadingTitle) loadingTitle.textContent = site.brand
-const otherSites = (Object.keys(sites) as Array<SiteId>).filter((id) => id !== siteId)
-
 // Ikon garis tinta (24 × 24, goresan 1,6).
 const icon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
 const I = {
@@ -73,7 +61,13 @@ const I = {
   tag: icon(`<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.3"/>`),
   close: icon(`<path d="M6 6l12 12M18 6L6 18"/>`)
 }
-const emblem = site.emblem
+/** Lambang: atap julang ngapak Aula Barat di atas sumbu kampus ke Tangkuban Parahu. */
+const emblem = `<svg class="emblem" viewBox="0 0 120 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 30c14-2 26-3 34-9" opacity=".5"/><path d="M82 21c8 6 20 7 34 9" opacity=".5"/>
+  <path d="M14 40c16-3 28-9 34-17 3-4 8-9 12-12 4 3 9 8 12 12 6 8 18 14 34 17"/>
+  <path d="M24 38l-2 4h76l-2-4"/><path d="M30 42v14M90 42v14M44 42v14M76 42v14M60 42v14"/><path d="M22 56h76"/>
+  <path d="M60 11V5"/><path d="M48 26l12-9 12 9"/>
+</svg>`
 
 root.innerHTML = `
   <div id="viewport"></div>
@@ -81,7 +75,7 @@ root.innerHTML = `
   <div id="fp" aria-hidden="true"><i class="cross"></i><p id="facing"></p></div>
   <div id="stick" aria-label="Tuas jalan" hidden><i></i></div>
   <header class="bar top">
-    <button class="brand" id="open-menu" title="Menu utama">${I.menu}<span><b>${site.brand}</b><small>${site.tagline}</small></span></button>
+    <button class="brand" id="open-menu" title="Menu utama">${I.menu}<span><b>Tinta Ganesha</b><small>Kampus ITB · skala asli</small></span></button>
     <label class="search card">${I.search}<span class="sr">Cari gedung</span><input id="search" list="names" placeholder="Cari gedung…" autocomplete="off" enterkeyhint="search"><datalist id="names"></datalist></label>
     <div class="modes card" role="group" aria-label="Cara melihat">
       <button id="mode-map" aria-pressed="true">${I.map}<span>Peta</span></button><button id="mode-walk" aria-pressed="false">${I.walk}<span>Jalan kaki</span></button>
@@ -110,16 +104,15 @@ root.innerHTML = `
   <div class="dialog" id="menu" hidden>
     <div class="sheet menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
       ${emblem}
-      <h1 id="menu-title">${site.brand}</h1>
-      <p class="lede">${site.lede}</p>
+      <h1 id="menu-title">Tinta Ganesha</h1>
+      <p class="lede">Kampus ITB Ganesha dalam skala asli: 257 gedung dari OpenStreetMap dan ±2.100 pohon.</p>
       <div class="choices">
         <button data-go="peta" class="choice primary">${I.map}<span><b>Jelajahi peta</b><small>Putar 360°, miringkan, zoom; klik gedung untuk info</small></span></button>
-        <button data-go="jalan" class="choice">${I.walk}<span><b>Jalan kaki</b><small>${site.walkNote}</small></span></button>
-        <button data-go="tentang" class="choice">${I.book}<span><b>Tentang kampus</b><small>${site.aboutNote}</small></span></button>
+        <button data-go="jalan" class="choice">${I.walk}<span><b>Jalan kaki</b><small>Masuk dari gerbang Jl. Ganesha, setinggi mata</small></span></button>
+        <button data-go="tentang" class="choice">${I.book}<span><b>Tentang kampus</b><small>Sejarah, sumbu Tangkuban Parahu, Aula, Salman</small></span></button>
         <button data-go="atur" class="choice">${I.gear}<span><b>Pengaturan</b><small>Kualitas grafis: <i id="menu-quality">Tinggi</i></small></span></button>
       </div>
       <p class="status" id="menu-status"></p>
-      <p class="campuses">Kampus lain: ${otherSites.map((id) => `<a href="?kampus=${id}">${sites[id].name}</a>`).join(" · ")}</p>
     </div>
   </div>
   <div class="dialog" id="settings" hidden>
@@ -152,7 +145,7 @@ document.body.classList.toggle("touch", touch)
 
 say("membaca data OpenStreetMap…")
 await frame()
-const campus = loadCampus(site)
+const campus = loadCampus()
 const graph = new WalkGraph(campus)
 const params = new URLSearchParams(location.search)
 const initialNight = (() => {
@@ -175,7 +168,7 @@ const canvas = viewer.canvas, scene = viewer.view.root, camera = viewer.camera
 const ORTHO = { near: 10, far: 160000 }
 camera.useOrthographic(1000, ORTHO.near, ORTHO.far)
 canvas.tabIndex = 0
-canvas.setAttribute("aria-label", `Peta 3D ${site.short}. Seret untuk menggeser, klik kanan dan seret untuk memutar, gulir untuk zoom.`)
+canvas.setAttribute("aria-label", "Peta 3D kampus ITB. Seret untuk menggeser, klik kanan dan seret untuk memutar, gulir untuk zoom.")
 // ink strokes held between 0,7 and 4 screen pixels: no breaking up when far, no blots when near
 holdStrokes([0.7, 4])
 
@@ -254,8 +247,8 @@ const controls = new OrbitCamera({
   touches: { one: "none", two: "none" }
 })
 const DISTANCE = 40000
-/** Pandangan awal (lihat `site.home`). */
-const HOME = site.home
+/** Pandangan awal: dari selatan, di atas Jl. Ganesha, memandang Boulevard ke utara. */
+const HOME = { x: 0, y: 40, heading: 18, elevation: 42, zoom: 1 }
 function place(x: number, y: number, heading: number, elevation: number) {
   const t = world(x, y), h = radians(heading), e = radians(elevation)
   controls.target.set(t.x, 0, t.z)
@@ -435,9 +428,9 @@ function stopWalk() {
   setMode()
   renderInfo(true)
 }
-/** Gerbang utama kampus (lihat `site.gate`). */
+/** Gerbang utama di Jl. Ganesha, menghadap ke utara sepanjang sumbu kampus. */
 function walkFromGate() {
-  startWalk(site.gate.x, site.gate.y, radians(site.gate.heading))
+  startWalk(0, -40, radians(0))
 }
 function walkTo(b: Building) {
   const door = graph.doors.get(b.id)?.at ?? b.centre
@@ -509,8 +502,7 @@ const labelsEl = $<HTMLDivElement>("#labels")
 let showLabels = params.get("label") !== "0"
 const labelled = campus.buildings
   .filter((b) => b.name && (b.campus || b.kind === "kantin") && (b.area > 350 || /Salman|Aula|Labtek|Perpustakaan|Sasana|Campus Center|GKU|Oktagon|TVST/i.test(b.name)))
-  // the buildings with a story first, then the largest
-  .sort((a, b) => Number(!!infoOf(b)) - Number(!!infoOf(a)) || b.area - a.area)
+  .sort((a, b) => b.area - a.area)
 const labelEls = labelled.map((b) => {
   const el = document.createElement("span")
   el.textContent = shortName(b.label)
@@ -519,7 +511,7 @@ const labelEls = labelled.map((b) => {
   return el
 })
 function shortName(name: string) {
-  return name.replace(/,.*$/, "").replace(/ (ITB|UB)$/, "").replace(/^Labtek IX C.*/, "Labtek IX C").slice(0, 38)
+  return name.replace(/,.*$/, "").replace(/ ITB$/, "").replace(/^Labtek IX C.*/, "Labtek IX C").slice(0, 38)
 }
 function drawLabels() {
   labelsEl.hidden = !showLabels || walk.on
@@ -528,8 +520,8 @@ function drawLabels() {
   const zoom = camera.zoom, taken: Array<[number, number, number]> = []
   labelled.forEach((b, i) => {
     const el = labelEls[i]!
-    const minArea = zoom > 3 ? 0 : zoom > 1.6 ? 700 : zoom > 0.7 ? 1500 : 3500
-    const s = b.area >= minArea || el.classList.contains("story") ? screenOf(b.centre[0], b.centre[1], b.top + 2) : null
+    const minArea = zoom > 3 ? 0 : zoom > 1.6 ? 700 : zoom > 0.9 ? 1500 : 3500
+    const s = b.area >= minArea || /Aula|Salman|Sasana|Perpustakaan/i.test(b.name) ? screenOf(b.centre[0], b.centre[1], b.top + 2) : null
     const width = el.textContent!.length * 6.6 + 14
     if (!s || s.x < 0 || s.y < 0 || s.x > viewer.width || s.y > viewer.height || taken.some(([x, y, wd]) => Math.abs(x - s.x) < (wd + width) / 2 && Math.abs(y - s.y) < 22)) {
       el.style.display = "none"
@@ -672,7 +664,7 @@ function renderInfo(force = false) {
   const wasOpen = info.querySelector<HTMLDetailsElement>("details.story")?.open
   info.innerHTML = `
     <button class="close" aria-label="Tutup">${I.close}</button>
-    <p class="kicker">${escape(kindLabel[b.kind])}${b.campus ? ` · ${site.short}` : ""}</p>
+    <p class="kicker">${escape(kindLabel[b.kind])}${b.campus ? " · Kampus ITB" : ""}</p>
     <h2>${escape(b.label)}</h2>
     <dl class="facts">
       <div><dt>Lantai</dt><dd>${b.style === "aula" ? "1 (aula tinggi)" : b.levels}</dd></div>
@@ -797,8 +789,8 @@ if (!document.fullscreenEnabled) $("#fullscreen").hidden = true
 $("#about-body").innerHTML = `
   ${emblem}
   <p class="kicker">Tentang kampus</p>
-  <h2 id="about-title">${escape(site.story.official ?? site.short)}</h2>
-  ${story(site.story, true)}
+  <h2 id="about-title">${escape(campusStory.official ?? "Kampus ITB Ganesha")}</h2>
+  ${story(campusStory, true)}
   <h3>Gedung yang punya catatan sejarah</h3>
   <ul class="chips">${campus.buildings.filter((b) => b.name && infoOf(b)).map((b) => `<li><button data-about-building="${b.id}">${escape(shortName(b.label))}</button></li>`).join("")}</ul>
   <h3>Kendali</h3>
