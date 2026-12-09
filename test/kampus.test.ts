@@ -1,3 +1,4 @@
+import type { TreeKind } from "../src/kampus/trees.ts"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { loadCampus } from "../src/kampus/campus.ts"
@@ -165,7 +166,8 @@ test("the surroundings draw finite and the mountains stand far off", () => {
 test("trees of their kinds, at their sizes, and every one drawn finite with its shadow", () => {
   const trees = plantTrees(campus)
   const kinds = new Set(trees.map((t) => t.kind))
-  for (const k of ["peneduh", "trembesi", "cemara", "palem", "bunga"]) assert.ok(kinds.has(k as never), `some ${k}`)
+  const all: ReadonlyArray<TreeKind> = ["peneduh", "trembesi", "cemara", "palem", "bunga"]
+  for (const k of all) assert.ok(kinds.has(k), `some ${k}`)
   for (const t of trees) {
     assert.ok(t.height >= 7 && t.height < 34, `a tree of ${t.height} m`)
     assert.ok(t.crown > 1.5 && t.crown < 13, `a crown of ${t.crown} m`)
