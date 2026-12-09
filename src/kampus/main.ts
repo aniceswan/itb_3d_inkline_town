@@ -329,7 +329,7 @@ function blocked(x: number, y: number) {
   const [x0, y0, x1, y1] = campus.data.area
   if (x < x0 - 400 || x > x1 + 400 || y < y0 - 400 || y > y1 + 400) return true
   for (const b of campus.buildings) {
-    const reach = b.rect.length / 2 + PLAYER_R + 0.5
+    const reach = Math.hypot(b.rect.length, b.rect.width) / 2 + PLAYER_R + 0.5
     if (Math.abs(b.centre[0] - x) > reach || Math.abs(b.centre[1] - y) > reach) continue
     if (inside(x, y, b.footprint) || nearestOnRing(x, y, b.footprint).distance < PLAYER_R) return true
   }
@@ -343,7 +343,7 @@ function resolveWalk(x: number, y: number): [number, number] {
   for (let pass = 0; pass < 3; pass++) {
     let pushed = false
     for (const b of campus.buildings) {
-      const reach = b.rect.length / 2 + PLAYER_R + 1
+      const reach = Math.hypot(b.rect.length, b.rect.width) / 2 + PLAYER_R + 1
       if (Math.abs(b.centre[0] - x) > reach || Math.abs(b.centre[1] - y) > reach) continue
       const isIn = inside(x, y, b.footprint)
       const hit = nearestOnRing(x, y, b.footprint)
@@ -484,7 +484,7 @@ function facing(): { b: Building; d: number } | null {
   for (let d = 1; d <= 160; d += 1) {
     const x = walk.x + sx * d, y = walk.y + sy * d
     for (const b of campus.buildings) {
-      const reach = b.rect.length / 2
+      const reach = Math.hypot(b.rect.length, b.rect.width) / 2
       if (Math.abs(b.centre[0] - x) > reach || Math.abs(b.centre[1] - y) > reach) continue
       if (inside(x, y, b.footprint)) return { b, d }
     }
@@ -505,7 +505,7 @@ const labelled = campus.buildings
   .sort((a, b) => b.area - a.area)
 const labelEls = labelled.map((b) => {
   const el = document.createElement("span")
-  el.textContent = shortName(b.name)
+  el.textContent = shortName(b.label)
   if (infoOf(b)) el.classList.add("story")
   labelsEl.append(el)
   return el
@@ -552,7 +552,7 @@ function pickBuilding(sx: number, sy: number): Building | null {
       const x = (o.x + (d.x / l) * s * K) / K, y = -(o.z + (d.z / l) * s * K) / K, z = (o.y + (d.y / l) * s * K) / K
       if (z < 0) return null
       for (const b of campus.buildings) {
-        const reach = b.rect.length / 2
+        const reach = Math.hypot(b.rect.length, b.rect.width) / 2
         if (z > b.top || Math.abs(b.centre[0] - x) > reach || Math.abs(b.centre[1] - y) > reach) continue
         if (inside(x, y, b.footprint)) return b
       }
@@ -570,7 +570,7 @@ function pickBuilding(sx: number, sy: number): Building | null {
   for (const b of campus.buildings) {
     const top = at(b.top), lo = g0
     const minX = Math.min(top[0], lo[0]), maxX = Math.max(top[0], lo[0]), minY = Math.min(top[1], lo[1]), maxY = Math.max(top[1], lo[1])
-    const r = b.rect, reach = r.length / 2 + 3
+    const r = b.rect, reach = Math.hypot(r.length, r.width) / 2 + 3
     if (b.centre[0] + reach < minX || b.centre[0] - reach > maxX || b.centre[1] + reach < minY || b.centre[1] - reach > maxY) continue
     let h = -1
     if (inside(top[0], top[1], b.footprint)) h = b.top
@@ -792,7 +792,7 @@ $("#about-body").innerHTML = `
   <h2 id="about-title">${escape(campusStory.official ?? "Kampus ITB Ganesha")}</h2>
   ${story(campusStory, true)}
   <h3>Gedung yang punya catatan sejarah</h3>
-  <ul class="chips">${campus.buildings.filter((b) => b.name && infoOf(b)).map((b) => `<li><button data-about-building="${b.id}">${escape(shortName(b.name))}</button></li>`).join("")}</ul>
+  <ul class="chips">${campus.buildings.filter((b) => b.name && infoOf(b)).map((b) => `<li><button data-about-building="${b.id}">${escape(shortName(b.label))}</button></li>`).join("")}</ul>
   <h3>Kendali</h3>
   <dl class="keys">
     <div><dt>Peta</dt><dd>seret: geser · klik kanan: putar · gulir: zoom · layar sentuh: 1 jari geser, 2 jari cubit (zoom), putar (360°), geser naik/turun (sudut)</dd></div>

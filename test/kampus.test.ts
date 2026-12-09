@@ -145,8 +145,7 @@ test("every plan is in order and goes somewhere with a door", () => {
 test("every building history entry finds its building and cites https sources", () => {
   const campus = loadCampus()
   for (const [re, info] of buildingInfo) {
-    // Labtek VII has no name in OpenStreetMap yet; its entry waits for one
-    if (re.source !== "^Labtek VII$") assert.ok(campus.buildings.some((b) => re.test(b.name)), `no building for ${re}`)
+    assert.ok(campus.buildings.some((b) => re.test(b.name)), `no building for ${re}`)
     assert.ok(info.sources.length > 0 && info.history.length > 0, `${re} needs history and sources`)
     for (const s of info.sources) assert.match(s.url, /^https:\/\//)
   }

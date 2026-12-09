@@ -157,7 +157,7 @@ const floorsOf = (b: Building, from = 0) => {
 export function drawBuilding(d: Drawing, b: Building, doorAt?: Door) {
   const ring = b.footprint, r = b.rect
   const house = !b.campus && (b.style === "rumah" || b.kind === "rumah" || b.kind === "toko" || b.kind === "lain")
-  const colors = house ? houseWalls[Math.floor(hashOf(b.id) * houseWalls.length)]! : campusWall
+  const colors = b.look?.wall ?? (house ? houseWalls[Math.floor(hashOf(b.id) * houseWalls.length)]! : campusWall)
   const doorWidth = b.campus ? (b.area > 600 ? 2.4 : 1.8) : 1.1, doorHeight = b.campus ? 2.6 : 2.1
   // the plinth
   if (b.base > 0.05) walls(d, ring, 0, b.base, [plinthBright, plinthDark], 0.8)
@@ -165,6 +165,10 @@ export function drawBuilding(d: Drawing, b: Building, doorAt?: Door) {
     case "aula": return aula(d, b, doorAt)
     case "labtek": return labtek(d, b, doorAt)
     case "salman": return salman(d, b, doorAt)
+    case "modern": return modern(d, b, doorAt)
+    case "limas": return limas(d, b, doorAt)
+    case "perpus": return perpus(d, b, doorAt)
+    case "cc": return campusCentre(d, b, doorAt)
     default: break
   }
   walls(d, ring, b.base, b.eave, colors)
@@ -202,7 +206,7 @@ export function drawBuilding(d: Drawing, b: Building, doorAt?: Door) {
     case "tumpang": {
       flat(d, ring, b.eave, 0xd8d3c6, 0)
       const zs = b.eave + Math.min(1.8, rise * 0.22), band = Math.min(1.4, rise * 0.15)
-      skirt(d, r, 1.5, b.eave - 0.3, -1.0, zs, sirap)
+      skirt(d, r, 1.5, b.eave - 0.3, -1.0, zs, b.look?.roof ?? sirap)
       rectWalls(d, r, -1.0, zs, zs + band, colors, 0.8)
       const c = rectCorners(r, -1.0)
       for (let k = 0; k < 4; k++) {
@@ -212,7 +216,7 @@ export function drawBuilding(d: Drawing, b: Building, doorAt?: Door) {
           d.face([P(p0[0], p0[1], zs + band * 0.2), P(p1[0], p1[1], zs + band * 0.2), P(p1[0], p1[1], zs + band * 0.8), P(p0[0], p0[1], zs + band * 0.8)], glassDark, 0.4)
         }
       }
-      gabletRoof(d, r, -0.4, zs + band, b.top, sirap)
+      gabletRoof(d, r, -0.4, zs + band, b.top, b.look?.roof ?? sirap)
       break
     }
     case "tajug": {
@@ -272,7 +276,7 @@ function aula(d: Drawing, b: Building, doorAt?: Door) {
   // the band between the tiers, then the upper tier: steep slopes, a ridge sweeping up to both gable ends
   const bz = t1 + 1.2
   rectWalls(d, r, -upIn - 0.3, t1, bz, [0xe8e0cf, 0xc9bda5], 0.8)
-  const L2 = L - 1.2, W2 = W - upIn + 0.8, sweep = Math.min(4, b.top * 0.12), ridgeZ = b.top - sweep
+  const L2 = L - 1.2, W2 = W - upIn + 0.8, sweep = Math.min(6, b.top * 0.24), ridgeZ = b.top - sweep
   const ridge = (u: number) => ridgeZ + sweep * (u / L2) ** 6
   const n = 12
   for (const s of [-1, 1] as const) {
@@ -287,6 +291,20 @@ function aula(d: Drawing, b: Building, doorAt?: Door) {
     d.line([R(r, s * L2, 0, ridge(s * L2)), R(r, s * (L2 + 1.2), 0, ridge(s * L2) + 1.2)], 1.5)
   }
   d.line(Array.from({ length: 25 }, (_, i) => { const u = -L2 + (2 * L2 * i) / 24; return R(r, u, 0, ridge(u)) }), 1.7)
+  // red-painted bargeboards along the upper roof's eaves
+  for (const s of [-1, 1]) d.line([R(r, -L2, s * W2, bz), R(r, L2, s * W2, bz)], 1.3, 0xa8443a)
+  // the cross roof over the middle of the hall, its ridge across the building, horned at both ends (as in the photos)
+  const cw = Math.min(L2 * 0.4, W2 * 1.1), cv = W2 + 1.2, crest = b.top + 1.5, cSweep = sweep * 0.9
+  const cross = (v: number) => crest - cSweep + cSweep * (Math.abs(v) / cv) ** 6
+  for (const s of [-1, 1] as const) {
+    for (let i = 0; i < 8; i++) {
+      const v0 = -cv + (2 * cv * i) / 8, v1 = -cv + (2 * cv * (i + 1)) / 8
+      d.face([R(r, s * cw, v0, bz), R(r, s * cw, v1, bz), R(r, 0, v1, cross(v1)), R(r, 0, v0, cross(v0))], slopeColor(r, s, 0, sirap), i === 0 || i === 7 ? 1 : 0.35)
+    }
+    d.face([R(r, -cw, s * cv, bz), R(r, cw, s * cv, bz), R(r, 0, s * cv, cross(s * cv))], mix(teak, 0xffffff, 0.5), 1.1)
+    d.line([R(r, -cw, s * cv, bz), R(r, 0, s * (cv + 0.6), cross(s * cv) + 0.4), R(r, cw, s * cv, bz)], 1.4, 0xa8443a)
+  }
+  d.line(Array.from({ length: 17 }, (_, i) => { const v = -cv + (2 * cv * i) / 16; return R(r, 0, v, cross(v)) }), 1.6)
 }
 
 /** Labtek: lantai dasar berkaca di antara tiang gelap, lantai atas putih berjendela, lis sirap di tiap lantai, atap bertingkat. */
@@ -301,7 +319,8 @@ function labtek(d: Drawing, b: Building, doorAt?: Door) {
     const n = Math.max(1, Math.round(l / 4.2))
     for (let k = 0; k <= n; k++) {
       const p = along(a, e, (l * k) / n, -0.25)
-      d.cylinder(p[0] / CELL_M, -p[1] / CELL_M, 0.1, z0 * 10, (g - z0) * 10, 0x5f6361, 0x878b89, 0.7, 8)
+      // the ground floor's columns: rough river stone (batu kali), thick
+      d.cylinder(p[0] / CELL_M, -p[1] / CELL_M, 0.16, z0 * 10, (g - z0) * 10, 0x6f6a63, 0x948e85, 0.7, 8)
     }
   }
   if (doorAt) door(d, inner, doorAt.at, 2.4, Math.min(2.7, g - z0 - 0.1), z0)
@@ -325,7 +344,36 @@ function labtek(d: Drawing, b: Building, doorAt?: Door) {
   }
   const zt = zs + 1.4
   skirt(d, r, -0.6, zt, -2.6, zt + 1.4, sirap)
-  gabletRoof(d, r, -2.4, zt + 1.3, b.top, sirap)
+  twinGables(d, r, -2.2, zt + 1.3, b.top + 2.5)
+}
+
+/**
+ * Atap atas Labtek Kembar: dua atap pelana sejajar sepanjang gedung, tiap ujungnya segitiga runcing yang
+ * menjorok dan ujung bubungannya mencuat (seperti di foto Labtek V–VIII), lis papan merah.
+ */
+function twinGables(d: Drawing, r: Rect, grow: number, ze: number, zr: number) {
+  const L = r.length / 2 + grow, W = r.width / 2 + grow, half = W / 2
+  for (const c of [-half, half]) {
+    const v0 = c - half - 0.4, v1 = c + half + 0.4
+    const ridge = (u: number) => zr + 2.2 * (Math.abs(u) / (L + 1.4)) ** 8
+    const n = 10
+    for (const [side, edge] of [[-1, v0], [1, v1]] as const) {
+      for (let i = 0; i < n; i++) {
+        const u0 = -L - 1.4 + ((2 * L + 2.8) * i) / n, u1 = -L - 1.4 + ((2 * L + 2.8) * (i + 1)) / n
+        const e0 = Math.abs(u0) > L ? ze + (Math.abs(u0) - L) * 0.9 : ze, e1 = Math.abs(u1) > L ? ze + (Math.abs(u1) - L) * 0.9 : ze
+        d.face([R(r, u0, edge, e0), R(r, u1, edge, e1), R(r, u1, c, ridge(u1)), R(r, u0, c, ridge(u0))], slopeColor(r, 0, side, sirap), i === 0 || i === n - 1 ? 1 : 0.3)
+      }
+      d.line(Array.from({ length: n + 1 }, (_, i) => { const u = -L - 1.4 + ((2 * L + 2.8) * i) / n; return R(r, u, edge, Math.abs(u) > L ? ze + (Math.abs(u) - L) * 0.9 : ze) }), 1.4, 0xa8443a)
+    }
+    for (const s of [-1, 1] as const) {
+      const u = s * (L + 1.4), tip = ridge(u)
+      // the gable: timber boards in the triangle, red bargeboards rising to the upswept tip
+      d.face([R(r, s * L, v0 + 0.6, ze + 0.4), R(r, s * L, v1 - 0.6, ze + 0.4), R(r, s * L, c, tip - 2.6)], mix(teak, 0xffffff, 0.45), 0.9)
+      d.line([R(r, u, v0, ze + 1.3), R(r, u, c, tip), R(r, u, v1, ze + 1.3)], 1.8, 0xa8443a)
+      for (const k of [-0.5, 0, 0.5]) d.line([R(r, s * L, c + k * half, ze + 0.4), R(r, s * L, c + k * half * 0.4, ze + (tip - ze) * (1 - Math.abs(k)) * 0.8)], 0.6, ink, 0.6)
+    }
+    d.line(Array.from({ length: 21 }, (_, i) => { const u = -L - 1.4 + ((2 * L + 2.8) * i) / 20; return R(r, u, c, ridge(u)) }), 1.5)
+  }
 }
 
 /** Masjid Salman (Achmad Noe'man, 1972): aula persegi bersirip beton di atas podium, atap datar yang melengkung naik di tepinya, menara ramping. */
@@ -370,4 +418,106 @@ function salman(d: Drawing, b: Building, doorAt?: Door) {
   const tip: ReadonlyArray<Xy> = shaft.map(([x, y]) => [mx + (x - mx) * 0.45, my + (y - my) * 0.45])
   walls(d, tip, b.top - 3.2, b.top, concrete, 0.7)
   flat(d, tip, b.top, 0xe9e7e1, 0.6)
+}
+
+// ------------------------------------------------------------------ the styles matched to photos (data/looks.ts)
+
+/** Gedung modern beratap datar (CAS, CRCS, CADL, CIBE, Labtek X/XI, SBM…): jendela pita, lis lantai, dan pernik dari fotonya. */
+function modern(d: Drawing, b: Building, doorAt?: Door) {
+  const ring = b.footprint, r = b.rect, look = b.look
+  const colors = look?.wall ?? campusWall
+  walls(d, ring, b.base, b.eave, colors)
+  const floors = floorsOf(b), fk = Math.min(1, floorStep(b) / b.storey)
+  windows(d, ring, floors, { w: 1.8, pitch: 2.6, sill: 0.9 * fk, head: 2.7 * fk, color: glassDark, band: true })
+  for (const f of floors.slice(1)) d.line([...ring, ring[0]!].map(([x, y]) => P(x, y, f)), 0.7, ink, 0.5)
+  if (doorAt) door(d, ring, doorAt.at, 2.4, 2.7, b.base)
+  const top = b.eave, hi = b.base + floorStep(b) * Math.max(1, Math.floor(b.levels / 2))
+  for (const s of [-1, 1] as const) {
+    const L = r.length / 2, W = r.width / 2
+    if (look?.screen) {
+      // a perforated metal screen over the upper floors, a little out from the wall
+      d.face([R(r, -L * 0.8, s * (W + 0.5), hi), R(r, L * 0.8, s * (W + 0.5), hi), R(r, L * 0.8, s * (W + 0.5), top + 0.8), R(r, -L * 0.8, s * (W + 0.5), top + 0.8)], s < 0 ? 0xb9bfc3 : 0x9aa1a6, 1)
+      for (let u = -L * 0.8 + 1.2; u < L * 0.8; u += 1.2) d.line([R(r, u, s * (W + 0.55), hi), R(r, u, s * (W + 0.55), top + 0.8)], 0.4, 0x6b7378, 0.6)
+      for (let z = hi + 1.3; z < top + 0.8; z += 1.3) d.line([R(r, -L * 0.8, s * (W + 0.55), z), R(r, L * 0.8, s * (W + 0.55), z)], 0.4, 0x6b7378, 0.6)
+    }
+    if (look?.fins) for (let u = -L + 1.4; u < L - 1; u += 1.6) d.face([R(r, u, s * W, b.base + floorStep(b)), R(r, u, s * (W + 0.7), b.base + floorStep(b)), R(r, u, s * (W + 0.7), top), R(r, u, s * W, top)], 0xf6f6f2, 0.5)
+    if (look?.band) d.face([R(r, -L, s * (W + 0.05), b.base), R(r, -L * 0.55, s * (W + 0.05), b.base), R(r, -L * 0.55, s * (W + 0.05), top), R(r, -L, s * (W + 0.05), top)], look.band, 0.8)
+  }
+  if (look?.glassStrip) {
+    const L = r.length / 2, W = r.width / 2
+    d.face([R(r, -L * 0.15, -W - 0.15, b.base + 2), R(r, L * 0.15, -W - 0.15, b.base + 2), R(r, L * 0.15, -W - 0.15, top + 0.8), R(r, -L * 0.15, -W - 0.15, top + 0.8)], 0x3f6eae, 0.8)
+  }
+  // the parapet and the flat roof, with a stair head and a water tank
+  walls(d, ring, b.eave, b.eave + 1.1, [mix(colors[0], 0xffffff, 0.2), colors[1]], 0.9)
+  flat(d, insetRing(ring, 0.25), b.eave + 0.7, 0xcfccc4, 0.5)
+  const [hx, hy] = onRect(r, -r.length * 0.2, 0), head = rectCorners({ ...r, cx: hx, cy: hy, length: Math.min(8, r.length * 0.2), width: Math.min(6, r.width * 0.4) }, 0)
+  for (let k = 0; k < 4; k++) wall(d, head[k]!, head[(k + 1) % 4]!, b.eave + 0.7, b.eave + 3.4, 0xe9e7e1, 0xbebab0, 0.8)
+  flat(d, head, b.eave + 3.4, 0xd8d5cd, 0.8)
+}
+
+/** Atap limas bertritisan lebar (GKU Timur, Oktagon, TVST, PLN, Basic Science), genteng atau seng berwarna. */
+function limas(d: Drawing, b: Building, doorAt?: Door) {
+  const ring = b.footprint, r = b.rect, look = b.look
+  const colors = look?.wall ?? campusWall
+  walls(d, ring, b.base, b.eave, colors)
+  const floors = floorsOf(b), fk = Math.min(1, floorStep(b) / b.storey)
+  windows(d, ring, floors, { w: 1.6, pitch: 2.8, sill: 0.95 * fk, head: 2.6 * fk, color: glass, band: true })
+  for (const f of floors.slice(1)) d.line([...ring, ring[0]!].map(([x, y]) => P(x, y, f)), 0.6, ink, 0.45)
+  if (look?.band) walls(d, ring, b.eave - Math.min(2.4, floorStep(b) * 0.7), b.eave, [look.band, mix(look.band, 0x000000, 0.18)], 0.6)
+  if (doorAt) door(d, ring, doorAt.at, 2.4, 2.7, b.base)
+  flat(d, ring, b.eave, 0xd8d3c6, 0)
+  const color = look?.roof ?? 0x9c4a30
+  if (ring.length <= 4) return hipRoof(d, r, 1.8, b.eave, b.top, color)
+  // an outline with more corners (the octagons): a roof following it, from wide eaves up to a short ridge
+  const outer = insetRing(ring, -1.8), inner = insetRing(ring, Math.max(0.5, r.width / 2 - 1.2))
+  const { light, dark } = roofOf(color)
+  for (let i = 0; i < ring.length; i++) {
+    const j = (i + 1) % ring.length, a = outer[i]!, e = outer[j]!, dx = e[0] - a[0], dy = e[1] - a[1], l = Math.hypot(dx, dy) || 1
+    d.face([P(a[0], a[1], b.eave), P(e[0], e[1], b.eave), P(inner[j]![0], inner[j]![1], b.top), P(inner[i]![0], inner[i]![1], b.top)], lit(light, dark, dy / l, -dx / l), 1)
+  }
+  flat(d, inner, b.top, mix(color, 0xffffff, 0.3), 0.8)
+}
+
+/** Perpustakaan Pusat: lantai-lantai bertangga mundur, berlapis panel aluminium abu-abu, alas batu gelap. */
+function perpus(d: Drawing, b: Building, doorAt?: Door) {
+  const ring = b.footprint, look = b.look
+  const colors = look?.wall ?? [0xd9dcde, 0xa3a9ae] as const
+  const step = floorStep(b)
+  walls(d, ring, b.base, b.base + step, [0x6a6660, 0x4f4b46])
+  if (doorAt) door(d, ring, doorAt.at, 3, Math.min(3, step - 0.2), b.base)
+  for (let i = 1; i < b.levels; i++) {
+    const z0 = b.base + i * step, z1 = z0 + step, inner = insetRing(ring, (i - 1) * 3)
+    walls(d, inner, z0, z1, colors, 1)
+    // the cladding's bands and a strip of dark glass per floor
+    windows(d, inner, [z0], { w: 2, pitch: 2.4, sill: step * 0.35, head: step * 0.62, color: 0x5d6e7a, band: true })
+    d.line([...inner, inner[0]!].map(([x, y]) => P(x, y, z0 + step * 0.2)), 0.5, ink, 0.5)
+    flat(d, inner, z1, 0xc6c9cb, 0.6)
+  }
+  const last = insetRing(ring, (b.levels - 2) * 3)
+  walls(d, last, b.eave, b.eave + 1.1, colors, 0.9)
+}
+
+/** Campus Center Barat/Timur: podium batu kali bertangga, dinding putih berkaca, tiang ramping, atap pelat putih tipis yang melayang lebar. */
+function campusCentre(d: Drawing, b: Building, doorAt?: Door) {
+  const ring = b.footprint, r = b.rect
+  walls(d, ring, 0, b.base, [0x77716a, 0x58534d], 1)
+  flat(d, insetRing(ring, -2), b.base, 0xe6e3dc, 0.6)
+  const inner = insetRing(ring, 1.5)
+  walls(d, inner, b.base, b.eave, [0xf6f6f3, 0xd6d4ce])
+  windows(d, inner, floorsOf(b), { w: 2.4, pitch: 3.2, sill: 0.3, head: floorStep(b) - 0.4, color: glass, band: true })
+  if (doorAt) door(d, inner, doorAt.at, 3, 3, b.base)
+  // slender white columns round the edge, under the roof's overhang
+  const c = rectCorners(r, 1.2)
+  for (let k = 0; k < 4; k++) {
+    const a = c[k]!, e = c[(k + 1) % 4]!, l = Math.hypot(e[0] - a[0], e[1] - a[1])
+    for (let s = 0; s <= l + 0.01; s += l / Math.max(1, Math.round(l / 4.5))) {
+      const p = along(a, e, s, 0)
+      d.cylinder(p[0] / CELL_M, -p[1] / CELL_M, 0.07, b.base * 10, (b.eave - b.base) * 10, 0xf7f7f4, 0xd9d8d2, 0.6, 8)
+    }
+  }
+  // the roof: a thin white slab reaching well beyond the walls
+  const slab = rectCorners(r, 3)
+  for (let k = 0; k < 4; k++) wall(d, slab[k]!, slab[(k + 1) % 4]!, b.eave, b.eave + 0.6, 0xfbfbf8, 0xd3d2cc, 1)
+  flat(d, slab, b.eave + 0.6, 0xeeede8, 0.8)
+  flat(d, slab, b.eave, 0xd9d8d2, 0)
 }

@@ -122,7 +122,7 @@ export const buildingInfo: ReadonlyArray<readonly [RegExp, BuildingInfo]> = [
   }],
   [/^Labtek V$/i, labtekKembar("V", "Benny Subianto", "")],
   [/^Labtek VI$/i, labtekKembar("VI", "T.P. Rachmat", "")],
-  [/^Labtek VII$/i, labtekKembar("VII", "Yusuf Panigoro", "")],
+  [/^Labtek VII$|^School of Pharmacy/i, labtekKembar("VII", "Yusuf Panigoro", "Di OpenStreetMap gedung ini bernama School of Pharmacy: Sekolah Farmasi ITB menempati Labtek VII.")],
   [/^Labtek VIII$/i, labtekKembar("VIII", "Ahmad Bakrie", "")],
   [/^Labtek I\b/i, {
     official: "Labtek I",
