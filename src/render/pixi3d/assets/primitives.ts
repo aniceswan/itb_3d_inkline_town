@@ -244,8 +244,11 @@ export class Drawing {
     this.line([this.wall(side, a, 0, z, 0.012), this.wall(side, a, 0, z + 3.5, 0.012)])
     this.line([this.wall(side, a, 0, z, 0.012), this.wall(side, a, -2.5 / 32, z - 1.75, 0.012)])
   }
+  /** The last contour id given out (found once, then counted): a scan per call is slow on large drawings. */
+  private lastContour = -1
   volume(start: number, width = 1) {
-    const id = Math.max(0, ...this.asset.faces.map((face) => face.contour ?? 0)) + 1
+    if (this.lastContour < 0) this.lastContour = this.asset.faces.reduce((m, face) => Math.max(m, face.contour ?? 0), 0)
+    const id = ++this.lastContour
     for (const face of this.asset.faces.slice(start)) {
       face.contour = id
       face.contourWidth = width

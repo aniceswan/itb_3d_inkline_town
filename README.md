@@ -23,6 +23,13 @@ siang di kantin, salat di Salman, bersantai di taman, lalu pulang, berjalan di j
 - Alamat bisa membawa keadaan awal: `?jam=12.30&hari=4&laju=300&gedung=Labtek%20V`
   (`hari` 0 = Senin; `laju` 0/1/10/60/300) atau `?x=-65&y=-140&zoom=8&arah=30&sudut=35` (meter dari tengah kampus),
   `?mode=jalan`, `?kualitas=tinggi`, `?menu=0` (tanpa menu pembuka), `?label=0`.
+- Rupa gedung dicocokkan dengan foto (Wikimedia Commons, seri "A2613-ITB" dan "ITB Ganesha Campus"):
+  `src/kampus/data/looks.ts` memberi jumlah lantai, bentuk atap dan warna per gedung. Gedung lama berbentuk
+  L/U (Fisika) mendapat atap sirap per sayap, dengan lis merah dan ujung bubungan yang mencuat.
+- Pohon (`src/kampus/trees.ts`): peneduh (mahoni/kenari) di Boulevard dan jalan kampus, trembesi di taman,
+  cemara Araucaria, palem, dan pohon berbunga (jacaranda, flamboyan, tabebuya), masing-masing dengan bayangan;
+  bugenvil menjuntai dari lantai-lantai Labtek Kembar. Tugu perunggu gerbang Jl. Ganesha, Tugu Soekarno,
+  Monumen Kubus dan Kolam Intel ada di peta (`src/kampus/data/landmarks.ts`).
 - Data peta: `python3 alat-itb/kampus.py` membaca `referensi/osm/itb.osm` dan menulis `src/kampus/data/osm.ts`.
 - Kode: `src/kampus/` (data, jaringan jalan, model gedung, simulasi, halaman); tes di `test/kampus.test.ts`.
 

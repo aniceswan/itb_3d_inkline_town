@@ -161,3 +161,29 @@ test("the surroundings draw finite and the mountains stand far off", () => {
   for (const d of [s.plain, s.town, s.mountains]) assert.ok(JSON.stringify(d.asset).match(/null|NaN/) === null)
   assert.ok(s.mountains.asset.faces.length > 100 && s.town.asset.faces.length > 1000)
 })
+
+test("trees of their kinds, at their sizes, and every one drawn finite with its shadow", () => {
+  const trees = plantTrees(campus)
+  const kinds = new Set(trees.map((t) => t.kind))
+  for (const k of ["peneduh", "trembesi", "cemara", "palem", "bunga"]) assert.ok(kinds.has(k as never), `some ${k}`)
+  for (const t of trees) {
+    assert.ok(t.height >= 7 && t.height < 34, `a tree of ${t.height} m`)
+    assert.ok(t.crown > 1.5 && t.crown < 13, `a crown of ${t.crown} m`)
+  }
+  for (const variety of [false, true]) {
+    const tiles = drawGround(campus, trees.slice(0, 300), { sides: 8, variety })
+    for (const t of tiles) for (const f of t.drawing.asset.faces) assert.ok(f.points.every((p) => p.every(Number.isFinite)))
+  }
+  // the Boulevard is lined closely, as in the photos
+  const boulevard = campus.data.roads.find((r) => r.n === "Boulevard ITB")!
+  const near = trees.filter((t) => boulevard.p.some((p) => Math.hypot(p[0] - t.x, p[1] - t.y) < 40) && Math.abs(t.x) < 12)
+  assert.ok(near.length >= 6, `${near.length} trees along the Boulevard`)
+})
+
+test("the older buildings in L and U shapes get a roof over every wing", () => {
+  const fisika = campus.buildings.find((b) => b.id === 119418836)!
+  assert.equal(fisika.style, "tumpang")
+  assert.equal(fisika.wings.length, 2)
+  const area = fisika.wings.reduce((s, w) => s + w.length * w.width, 0)
+  assert.ok(Math.abs(area - fisika.area) / fisika.area < 0.12, `wings ${Math.round(area)} m² for ${Math.round(fisika.area)} m²`)
+})

@@ -98,7 +98,7 @@ for wid, tg, refs in ways:
 
 # land: parks and lawns, woods, water, parking, pitches (polygons, clipped to those touching the area)
 def land_kind(tg):
-    if tg.get("natural") == "water" or tg.get("water") or tg.get("landuse") in ("reservoir", "basin"): return "air"
+    if tg.get("natural") == "water" or tg.get("water") or tg.get("landuse") in ("reservoir", "basin") or tg.get("amenity") == "fountain": return "air"
     if tg.get("landuse") == "forest" or tg.get("natural") in ("wood", "scrub"): return "hutan"
     if tg.get("leisure") in ("pitch", "track", "stadium"): return "lapangan"
     if tg.get("leisure") in ("park", "garden", "playground") or tg.get("landuse") in ("grass", "greenfield", "meadow", "village_green", "recreation_ground", "cemetery") or tg.get("natural") == "grassland": return "taman"

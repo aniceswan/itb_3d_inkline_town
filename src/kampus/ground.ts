@@ -7,6 +7,10 @@ import { Drawing, mix } from "../render/pixi3d/assets/primitives.ts"
 import type { Campus } from "./campus.ts"
 import { GridIndex, inside, seeded, toSegment } from "./geo.ts"
 import { CELL_M, flat, P } from "./ink.ts"
+import { drawTree, treeSize, type Tree, type TreeKind, type TreeLook } from "./trees.ts"
+import { landmarks, type Landmark } from "./data/landmarks.ts"
+
+export type { Tree, TreeLook } from "./trees.ts"
 import type { AreaKind, OsmRoad, Xy } from "./types.ts"
 
 export const TILE = 170
@@ -25,16 +29,6 @@ const roadColor = (k: string) =>
 const roadLift = (k: string) => (k === "footway" || k === "path" || k === "steps" || k === "corridor" || k === "pedestrian" || k === "cycleway" || k === "track" ? 0.1 : k === "service" || k === "living_street" ? 0.12 : 0.14)
 const isWalk = (r: OsmRoad) => roadLift(r.k) === 0.1
 
-const leaves = [0x9fc08a, 0x8fb57d, 0xa9c78f, 0x86ad79, 0xb2cc93, 0x95ba84]
-
-export interface Tree {
-  readonly x: number
-  readonly y: number
-  /** Tinggi pohon dan jari-jari tajuknya (m). */
-  readonly height: number
-  readonly crown: number
-  readonly color: number
-}
 
 /** Pohon dari OSM, ditambah pohon di taman, hutan kota, dan sepanjang jalan kampus (ITB kampus yang rimbun). */
 export function plantTrees(campus: Campus): Array<Tree> {
@@ -62,12 +56,26 @@ export function plantTrees(campus: Campus): Array<Tree> {
   const out: Array<Tree> = []
   const placed = new GridIndex<Xy>(12)
   const crowded = (x: number, y: number, d: number) => placed.near(x, y).some((p) => Math.hypot(p[0] - x, p[1] - y) < d)
-  const plant = (x: number, y: number, big: number) => {
-    const height = 7 + random() * 6 * big + 3 * big, crown = height * (0.3 + random() * 0.12)
-    out.push({ x, y, height, crown, color: leaves[Math.floor(random() * leaves.length)]! })
+  /** Jenis pohon menurut tempatnya: [peneduh, trembesi, cemara, palem, bunga] sebagai peluang. */
+  const mixes = {
+    avenue: [0.86, 0.04, 0, 0, 0.1],
+    walk: [0.6, 0.06, 0.07, 0.12, 0.15],
+    park: [0.38, 0.32, 0.1, 0.08, 0.12],
+    wood: [0.56, 0.26, 0.14, 0, 0.04],
+    town: [0.7, 0.1, 0.05, 0.1, 0.05]
+  } satisfies Record<string, readonly [number, number, number, number, number]>
+  const kinds: ReadonlyArray<TreeKind> = ["peneduh", "trembesi", "cemara", "palem", "bunga"]
+  const plant = (x: number, y: number, where: keyof typeof mixes, big = 1) => {
+    let pick = random(), i = 0
+    const odds = mixes[where]
+    while (i < odds.length - 1 && pick >= odds[i]!) pick -= odds[i++]!
+    const kind = kinds[i]!, size = treeSize[kind]
+    const height = (size.height[0] + random() * (size.height[1] - size.height[0])) * big
+    const crown = height * (size.crown[0] + random() * (size.crown[1] - size.crown[0]))
+    out.push({ x, y, height, crown, kind, seed: random() })
     placed.add([x, y], x, y, x, y)
   }
-  for (const [x, y] of campus.data.trees) plant(x, y, 1)
+  for (const [x, y] of campus.data.trees) plant(x, y, "walk")
   // parks and woods
   for (const a of campus.data.areas) {
     if (a.k !== "taman" && a.k !== "hutan") continue
@@ -78,7 +86,7 @@ export function plantTrees(campus: Campus): Array<Tree> {
         const tx = x + (random() - 0.5) * spacing * 0.8, ty = y + (random() - 0.5) * spacing * 0.8
         if (a.k === "taman" && random() < 0.35) continue
         if (!inside(tx, ty, a.p) || !clear(tx, ty, 2.5) || crowded(tx, ty, spacing * 0.6)) continue
-        plant(tx, ty, a.k === "hutan" ? 1.3 : 1)
+        plant(tx, ty, a.k === "hutan" ? "wood" : "park", a.k === "hutan" ? 1.1 : 1)
       }
   }
   // along the campus's roads and walks, and the town's avenues (Jl. Ganesha, Jl. Tamansari, Jl. Djuanda)
@@ -87,17 +95,19 @@ export function plantTrees(campus: Campus): Array<Tree> {
     const onCampus = r.p.some(([x, y]) => inside(x, y, campus.data.campus))
     if (!avenue && !onCampus) continue
     if (r.k === "steps" || r.k === "corridor") continue
-    const step = avenue ? 11 : 15
+    // the Boulevard's old trees stand close, their crowns meeting overhead (as in the photos)
+    const boulevard = /Boulevard/i.test(r.n ?? "")
+    const step = boulevard ? 8 : avenue ? 11 : 15
     for (let i = 0; i + 1 < r.p.length; i++) {
       const a = r.p[i]!, b = r.p[i + 1]!, l = Math.hypot(b[0] - a[0], b[1] - a[1])
       const nx = -(b[1] - a[1]) / (l || 1), ny = (b[0] - a[0]) / (l || 1)
       for (let s = step / 2; s < l; s += step)
         for (const side of [-1, 1]) {
-          if (random() < 0.3) continue
+          if (random() < (boulevard ? 0.05 : 0.3)) continue
           const off = r.w / 2 + 2.2 + random() * 1.5
           const tx = a[0] + ((b[0] - a[0]) * s) / l + nx * side * off, ty = a[1] + ((b[1] - a[1]) * s) / l + ny * side * off
-          if (!clear(tx, ty, 2) || crowded(tx, ty, 7)) continue
-          plant(tx, ty, avenue ? 1.2 : 0.9)
+          if (!clear(tx, ty, 2) || crowded(tx, ty, boulevard ? 5.5 : 7)) continue
+          plant(tx, ty, avenue ? "avenue" : onCampus ? "walk" : "town", boulevard ? 1.25 : avenue ? 1.05 : 0.9)
         }
     }
   }
@@ -107,38 +117,6 @@ export function plantTrees(campus: Campus): Array<Tree> {
 const nearRing = (x: number, y: number, ring: ReadonlyArray<Xy>, margin: number) => {
   for (let i = 0; i < ring.length; i++) if (toSegment(x, y, ring[i]!, ring[(i + 1) % ring.length]!).distance < margin) return true
   return false
-}
-
-/** How trees are drawn: sides round a crown, and whether crowns vary (lobes, conifers, palms). */
-export interface TreeLook {
-  readonly sides: number
-  readonly variety: boolean
-}
-function drawTree(d: Drawing, t: Tree, look: TreeLook) {
-  // a short trunk under a wide, low crown, as the campus's old trees (ki hujan, mahoni, flamboyan)
-  const u = t.x / CELL_M, v = -t.y / CELL_M, rz = t.crown * 0.72, centre = t.height - rz
-  const h = Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1
-  const light = mix(t.color, 0xffffff, 0.35)
-  if (look.variety && h < 0.12) {
-    // a conifer (cemara, pinus): a tall slender cone in tiers
-    d.line([P(t.x, t.y, 0), P(t.x, t.y, t.height * 0.3)], 2, 0x6b5a45)
-    const dark = mix(t.color, 0x2f5a3a, 0.35)
-    for (let k = 0; k < 3; k++) {
-      const z = t.height * (0.22 + k * 0.24), r = t.crown * (0.62 - k * 0.15)
-      d.cylinder(u, v, r / CELL_M, z * 10, 0.3 * 10, dark, mix(dark, 0xffffff, 0.3), 1, look.sides)
-      const ring = Array.from({ length: look.sides }, (_, i) => P(t.x + Math.cos((i / look.sides) * Math.PI * 2) * r, t.y + Math.sin((i / look.sides) * Math.PI * 2) * r, z + 0.3))
-      for (let i = 0; i < look.sides; i++) d.face([ring[i]!, ring[(i + 1) % look.sides]!, P(t.x, t.y, z + t.height * 0.34)], i % 2 ? dark : mix(dark, 0xffffff, 0.22), 0)
-    }
-    return
-  }
-  d.line([P(t.x, t.y, 0), P(t.x, t.y, centre)], 2, 0x6b5a45)
-  d.ellipsoid(u, v, centre * 10, t.crown / CELL_M, t.crown / CELL_M, rz * 10, t.color, 1, light, look.sides)
-  if (look.variety && h > 0.45) {
-    // a second lobe and a few branches: crowns that are not perfect domes
-    const a = h * 40, ox = Math.cos(a) * t.crown * 0.55, oy = Math.sin(a) * t.crown * 0.55, r = t.crown * 0.62
-    d.line([P(t.x, t.y, centre * 0.7), P(t.x + ox * 0.8, t.y + oy * 0.8, centre + rz * 0.1)], 1.4, 0x6b5a45)
-    d.ellipsoid(u + ox / CELL_M, v - oy / CELL_M, (centre + rz * 0.35) * 10, r / CELL_M, r / CELL_M, r * 0.75 * 10, mix(t.color, 0xffffff, 0.08), 1, light, Math.max(6, look.sides - 2))
-  }
 }
 
 /** Lingkaran (segi-n) di titik (x, y) sejari-jari `r`. */
@@ -230,6 +208,7 @@ export function drawGround(campus: Campus, trees: ReadonlyArray<Tree>, look: Tre
     if (r.c) drawCorridor(d, r)
   }
   for (const t of trees) drawTree(tile(t.x, t.y), t, look)
+  for (const m of landmarks) drawLandmark(tile(m.x, m.y), m)
   return [...tiles].map(([key, drawing]) => ({ key, drawing }))
 }
 
@@ -292,4 +271,55 @@ export function drawSurroundings(campus: Campus): { plain: Drawing; town: Drawin
     mountains.line(ridge.map(([x, y, z]) => P(x, y, z)), 1.2, 0x7d8d99)
   })
   return { plain, town, mountains }
+}
+
+/** Tugu-tugu kampus (lihat `data/landmarks.ts`). */
+function drawLandmark(d: Drawing, m: Landmark) {
+  const u = m.x / CELL_M, v = -m.y / CELL_M
+  switch (m.kind) {
+    case "tugu-gerbang":
+      // a bronze drum, green with age, on a low stone base, on its kerbed island
+      flat(d, disc(m.x, m.y, 3.2, 14), 0.18, 0xdedbd2, 1)
+      d.cylinder(u, v, 2.0 / CELL_M, 1.8, 6, 0x8d8b84, 0xa9a7a0, 1, 14)
+      d.cylinder(u, v, 1.75 / CELL_M, 7.8, 17, 0x5f8a7c, 0x7ea597, 1, 16)
+      d.cylinder(u, v, 1.9 / CELL_M, 24.8, 1.6, 0x4f7568, 0x6f9588, 1, 16)
+      break
+    case "tugu-soekarno": {
+      // a white stone portal, its tablet inside, on a round paved plaza
+      flat(d, disc(m.x, m.y, 5.5, 16), 0.16, 0xe9e6dd, 1)
+      const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number) => {
+        const q = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as const
+        for (let k = 0; k < 4; k++) {
+          const a = q[k]!, b = q[(k + 1) % 4]!
+          d.face([P(m.x + a[0], m.y + a[1], z0), P(m.x + b[0], m.y + b[1], z0), P(m.x + b[0], m.y + b[1], z1), P(m.x + a[0], m.y + a[1], z1)], k % 2 ? mix(c, 0x000000, 0.1) : c, 1)
+        }
+        d.face(q.map(([a, b]) => P(m.x + a, m.y + b, z1)), mix(c, 0xffffff, 0.3), 1)
+      }
+      box(-2.1, -1.3, -0.5, 0.5, 0.16, 4.8, 0xe8e6e0)
+      box(1.3, 2.1, -0.5, 0.5, 0.16, 4.8, 0xe8e6e0)
+      box(-2.1, 2.1, -0.5, 0.5, 4.8, 5.6, 0xe8e6e0)
+      box(-0.8, 0.8, -0.15, 0.15, 0.16, 3.2, 0x8f8d86)
+      break
+    }
+    case "kubus": {
+      // a cube balanced on one corner
+      const s = 1.4, z = s * Math.sqrt(3)
+      const corner = (i: number, j: number, k: number) => {
+        // rotate the cube so its long diagonal stands upright
+        const x = (i - 0.5) * 2 * s, y = (j - 0.5) * 2 * s, w = (k - 0.5) * 2 * s
+        const a = Math.PI / 4, b = Math.atan(Math.SQRT1_2)
+        const x1 = x * Math.cos(a) - y * Math.sin(a), y1 = x * Math.sin(a) + y * Math.cos(a)
+        const y2 = y1 * Math.cos(b) - w * Math.sin(b), z2 = y1 * Math.sin(b) + w * Math.cos(b)
+        return P(m.x + x1, m.y + y2, 0.4 + z + z2)
+      }
+      const faces: ReadonlyArray<ReadonlyArray<readonly [number, number, number]>> = [
+        [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[0, 0, 1], [0, 1, 1], [1, 1, 1], [1, 0, 1]],
+        [[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 0, 0]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]],
+        [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0]]
+      ]
+      faces.forEach((f, i) => d.face(f.map(([a, b, c]) => corner(a, b, c)), [0xb7b3a8, 0xd6d2c7, 0xa29e93][i % 3]!, 1))
+      flat(d, disc(m.x, m.y, 1.2, 10), 0.3, 0x8f8d86, 1)
+      break
+    }
+  }
 }

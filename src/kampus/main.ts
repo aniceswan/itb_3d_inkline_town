@@ -428,9 +428,9 @@ function stopWalk() {
   setMode()
   renderInfo(true)
 }
-/** Gerbang utama di Jl. Ganesha, menghadap ke utara sepanjang sumbu kampus. */
+/** Gerbang utama di Jl. Ganesha (di antara Aula Barat dan Aula Timur), menghadap ke utara sepanjang sumbu kampus. */
 function walkFromGate() {
-  startWalk(0, -40, radians(0))
+  startWalk(3.5, -214, radians(0))
 }
 function walkTo(b: Building) {
   const door = graph.doors.get(b.id)?.at ?? b.centre

@@ -150,3 +150,52 @@ export const seeded = (seed: number) => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/**
+ * Sayap-sayap persegi sebuah tapak bersudut siku (L, T, U, E), dalam arah persegi `r`: tapak diiris sepanjang
+ * sumbunya di tiap sudutnya, irisan yang bentang melintangnya sama digabung. Null bila tapaknya tidak bersudut
+ * siku (ada sisi miring atau lengkung) atau terpecah terlalu banyak.
+ */
+export const wingsOf = (p: ReadonlyArray<Xy>, r: Rect, snap = 1.5, most = 5): Array<Rect> | null => {
+  const c = Math.cos(r.angle), s = Math.sin(r.angle)
+  const local = p.map(([x, y]): Xy => [(x - r.cx) * c + (y - r.cy) * s, -(x - r.cx) * s + (y - r.cy) * c])
+  // every side must run along u or along v
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i]!, b = local[(i + 1) % local.length]!, du = Math.abs(b[0] - a[0]), dv = Math.abs(b[1] - a[1])
+    if (Math.min(du, dv) > Math.max(1.2, Math.max(du, dv) * 0.08)) return null
+  }
+  const cluster = (values: Array<number>) => {
+    const sorted = [...values].sort((a, b) => a - b), out: Array<number> = []
+    for (const v of sorted) if (!out.length || v - out[out.length - 1]! > snap) out.push(v)
+    return out
+  }
+  const us = cluster(local.map((q) => q[0]))
+  type Slab = { u0: number; u1: number; spans: Array<[number, number]> }
+  const slabs: Array<Slab> = []
+  for (let i = 0; i + 1 < us.length; i++) {
+    const u0 = us[i]!, u1 = us[i + 1]!, um = (u0 + u1) / 2
+    // where the line u = um crosses the outline, in pairs
+    const cuts: Array<number> = []
+    for (let k = 0; k < local.length; k++) {
+      const a = local[k]!, b = local[(k + 1) % local.length]!
+      if ((a[0] > um) !== (b[0] > um)) cuts.push(a[1] + ((um - a[0]) / (b[0] - a[0])) * (b[1] - a[1]))
+    }
+    cuts.sort((a, b) => a - b)
+    const spans: Array<[number, number]> = []
+    for (let k = 0; k + 1 < cuts.length; k += 2) spans.push([cuts[k]!, cuts[k + 1]!])
+    const last = slabs[slabs.length - 1]
+    const same = last && last.spans.length === spans.length && last.spans.every((sp, k) => Math.abs(sp[0] - spans[k]![0]) < snap && Math.abs(sp[1] - spans[k]![1]) < snap)
+    if (same) last.u1 = u1
+    else slabs.push({ u0, u1, spans })
+  }
+  const wings: Array<Rect> = []
+  for (const slab of slabs)
+    for (const [v0, v1] of slab.spans) {
+      const lu = slab.u1 - slab.u0, lv = v1 - v0
+      if (lu < 2 || lv < 2) continue
+      const um = (slab.u0 + slab.u1) / 2, vm = (v0 + v1) / 2
+      const long = lu >= lv
+      wings.push({ cx: r.cx + um * c - vm * s, cy: r.cy + um * s + vm * c, angle: long ? r.angle : r.angle + Math.PI / 2, length: Math.max(lu, lv), width: Math.min(lu, lv) })
+    }
+  return wings.length && wings.length <= most ? wings : null
+}

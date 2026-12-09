@@ -20,6 +20,8 @@ export interface Look {
   readonly glassStrip?: boolean
   readonly fins?: boolean
   readonly band?: number
+  /** Pita berwarna di bawah jendela tiap lantai (Labtek III). */
+  readonly floorBand?: number
   /** Foto acuan (nama berkas di Wikimedia Commons). */
   readonly photo: string
 }
@@ -53,7 +55,19 @@ export const looks: ReadonlyArray<readonly [RegExp, Look]> = [
   [/^Fakultas Teknik Mesin dan Dirgantara/i, { style: "modern", levels: 4, wall: concrete, photo: "A2613-ITB-Gedung FTMD.jpg" }],
   [/^Gedung Kimia Baru/i, { style: "modern", levels: 5, wall: [0xeeebe3, 0xc4bfb3], band: 0x9b2f45, photo: "A2613-ITB-Gedung kimia.jpg" }],
   [/FTTM/i, { style: "modern", levels: 5, wall: concrete, photo: "A2613-ITB-Gedung FTTM.jpg" }],
-  [/^Fisika$/i, { roof: 0x55585b, photo: "A2613-ITB-Gedung fisika.jpg" }]
+  // the old physics buildings: two storeys, white walls with dark windows, slate-grey shingles, red trim
+  [/^Fisika$/i, { levels: 2, wall: [0xf3f0e6, 0xcfc8b6], roof: 0x5e5c59, photo: "A2613-ITB-Gedung fisika.jpg" }],
+  // Labtek III (Teknik Industri, Matematika): white with an orange band under every floor's windows, flat roof
+  [/^Gedung kuliah teknik Industri|^Gedung Kuliah Matematika/i, { style: "modern", levels: 4, wall: [0xf2f1ec, 0xc9c7bf], floorBand: 0xcf5f36, photo: "A2613-ITB-Labtek III.jpg" }],
+  // Lab Fisika Dasar (Lab Fisika Terpadu): white, under a maroon gable, a maroon panel down one end
+  [/^Lab Fisika Dasar/i, { style: "pelana", levels: 3, wall: [0xf4f3ef, 0xcdcbc4], roof: 0x8b3a3e, band: 0x8b3a3e, photo: "A2613-ITB-LFD.jpg" }],
+  // Lab Struktur dan Bahan: a tall white hall under a low grey gable
+  [/^Lab\. Struktur dan Bahan/i, { style: "pelana", levels: 3, wall: [0xf4f3ef, 0xcdcbc4], roof: 0x4f5459, photo: "A2613-ITB-Lab struktur dan bahan.jpg" }],
+  [/^Amphit/i, { style: "kubah", photo: "A2613-ITB-Amphitheater.jpg" }],
+  // the pavilions either side of the Jl. Ganesha gate: low, dark timber under shingles, bougainvillea over the pergolas
+  [/^(FTSL Administration|FSRD)$/i, { style: "tumpang", levels: 1, wall: [0x7a6452, 0x5a4939], photo: "A2613-ITB-Gerbang depan.jpg" }],
+  // Liga Film Mahasiswa: the old campus style, white walls and timber under tall pointed gables
+  [/^Bioskop Kampus/i, { wall: [0xf1ede2, 0xcbc3b0], roof: 0x5e5450, photo: "A2613-ITB-Gedung LFM.jpg" }]
 ]
 
 export function lookOf(name: string): Look | null {

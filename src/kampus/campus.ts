@@ -5,11 +5,11 @@
  */
 import { lookOf, type Look } from "./data/looks.ts"
 import { OSM_CAMPUS } from "./data/osm.ts"
-import { areaOf, centroidOf, rectOf, type Rect } from "./geo.ts"
+import { areaOf, centroidOf, rectOf, wingsOf, type Rect } from "./geo.ts"
 import type { BuildingKind, OsmBuilding, OsmCampus, Xy } from "./types.ts"
 
 /** Cara sebuah gedung digambar (lihat `models.ts`). */
-export type Style = "aula" | "labtek" | "salman" | "sabuga" | "tumpang" | "tajug" | "rumah" | "datar" | "modern" | "limas" | "perpus" | "cc"
+export type Style = "aula" | "labtek" | "salman" | "sabuga" | "tumpang" | "tajug" | "rumah" | "datar" | "modern" | "limas" | "perpus" | "cc" | "pelana" | "kubah"
 
 export interface Building {
   readonly id: number
@@ -30,6 +30,8 @@ export interface Building {
   readonly eave: number
   readonly top: number
   readonly style: Style
+  /** Sayap-sayap persegi tapaknya (gedung berbentuk L, T, U), atau persegi tapaknya saja. */
+  readonly wings: ReadonlyArray<Rect>
   /** Rupa dari foto (data/looks.ts), bila ada. */
   readonly look: Look | null
 }
@@ -51,7 +53,7 @@ export const hashOf = (n: number) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
-export function styleOf(b: OsmBuilding, rect: Rect, fill: number): Style {
+export function styleOf(b: OsmBuilding, rect: Rect, fill: number, wings: ReadonlyArray<Rect> | null = null): Style {
   const name = b.n ?? ""
   if (/^Aula (Barat|Timur)/i.test(name)) return "aula"
   if (/^Labtek/i.test(name)) return "labtek"
@@ -60,6 +62,8 @@ export function styleOf(b: OsmBuilding, rect: Rect, fill: number): Style {
   const squarish = fill > 0.82
   if (b.k === "masjid" && squarish && rect.length / rect.width < 1.6) return "tajug"
   if (b.c && squarish && rect.width >= 6 && rect.length < 110) return "tumpang"
+  // the older campus buildings in L, T and U shapes: a shingled roof over each wing
+  if (b.c && wings && wings.length > 1 && wings.every((w) => w.width >= 6 && w.width <= 24)) return "tumpang"
   if (!b.c && squarish && rect.width <= 16 && (b.k === "rumah" || b.k === "toko" || b.k === "lain" || b.k === "asrama")) return "rumah"
   return "datar"
 }
@@ -67,7 +71,9 @@ export function styleOf(b: OsmBuilding, rect: Rect, fill: number): Style {
 function makeBuilding(b: OsmBuilding): Building {
   const rect = rectOf(b.p), area = Math.abs(areaOf(b.p)), fill = area / (rect.length * rect.width)
   const look = b.n ? lookOf(b.n) : null
-  const style = look?.style ?? styleOf(b, rect, fill)
+  const parts = fill > 0.82 ? null : wingsOf(b.p, rect)
+  const style = look?.style ?? styleOf(b, rect, fill, parts)
+  const wings = parts ?? [rect]
   const campus = b.c === 1
   const residential = !campus && (b.k === "rumah" || b.k === "toko" || b.k === "lain")
   const levels = look?.levels ?? b.l ?? (b.k === "rumah" ? (hashOf(b.id) < 0.55 ? 1 : 2) : defaultLevels[b.k])
@@ -80,12 +86,14 @@ function makeBuilding(b: OsmBuilding): Building {
     case "labtek": top = eave + 3.2 + Math.min(rect.width * 0.4, 10); break
     case "salman": eave = 10.5; top = 32; break
     case "sabuga": eave = 12; top = eave + Math.min(rect.width * 0.07, 10); break
-    case "tumpang": top = eave + 1.6 + Math.min(rect.width * 0.38, 9); break
+    case "tumpang": top = eave + 1.6 + Math.min(Math.max(...wings.map((w) => w.width)) * 0.38, 9); break
+    case "pelana": top = eave + rect.width * 0.2; break
     case "tajug": top = eave + Math.min(rect.width * 0.55, 10); break
     case "rumah": top = eave + Math.min(rect.width * 0.32, 4.5); break
     case "limas": top = eave + Math.min(rect.width * 0.14, 4.5); break
     case "modern": case "perpus": top = eave + 1.2; break
     case "cc": top = eave + 0.9; break
+    case "kubah": eave = base + 2.6; top = base + Math.min(rect.width * 0.55, 7); break
     default: top = eave + 1
   }
   // A height in the map wins over the storeys' sum: it is the building's top.
@@ -97,7 +105,7 @@ function makeBuilding(b: OsmBuilding): Building {
   const name = b.n ?? ""
   return {
     id: b.id, name, label: look?.label ?? (name || kindLabel[b.k]), kind: b.k, campus, footprint: b.p, centre: centroidOf(b.p), rect, area,
-    levels, storey, base, eave, top, style, look
+    levels, storey, base, eave, top, style, wings, look
   }
 }
 
