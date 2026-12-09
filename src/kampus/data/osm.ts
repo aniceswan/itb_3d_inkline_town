@@ -1,6 +1,6 @@
 /**
  * Kampus ITB Ganesha dan sekitarnya dari OpenStreetMap (c) kontributor OpenStreetMap, ODbL.
- * Dibuat oleh `alat-itb/kampus.py`: jangan diedit tangan, jalankan ulang skripnya.
+ * Dibuat oleh `alat-itb/kampus.py itb`: jangan diedit tangan, jalankan ulang skripnya.
  * Satuan meter; x ke timur, y ke utara; titik nol di tengah kampus.
  */
 import type { OsmCampus } from "../types.ts"

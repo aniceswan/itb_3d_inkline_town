@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Data peta 3D kampus ITB Ganesha dari OpenStreetMap, untuk simulasi kampus (src/kampus).
+"""Data peta 3D kampus dari OpenStreetMap, untuk peta kampus (src/kampus).
 
-    python3 alat-itb/kampus.py [referensi/osm/itb.osm]
+    python3 alat-itb/kampus.py [itb|ub] [berkas.osm]
 
-Menulis src/kampus/data/osm.ts. Satuan meter, sumbu x ke timur dan y ke utara, titik nol di tengah kampus
+itb: Kampus ITB Ganesha, Bandung -> src/kampus/data/osm.ts
+ub:  Universitas Brawijaya, Malang -> src/kampus/data/ub/osm.ts
+(berkas .osm dari https://api.openstreetmap.org/api/0.6/map?bbox=..., lihat CAMPUSES di bawah).
+ Satuan meter, sumbu x ke timur dan y ke utara, titik nol di tengah kampus
 (LAT0, LON0). Isinya: gedung (tapak, nama, jumlah lantai, jenis), lahan (taman, hutan, air, parkir, lapangan),
 jalan dan jalan setapak (untuk digambar dan untuk graf pejalan kaki), sungai, pohon, gerbang dan pintu masuk.
 Data peta (c) kontributor OpenStreetMap, ODbL.
@@ -12,11 +15,23 @@ import json, math, re, sys, xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OSM = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "referensi/osm/itb.osm"
-OUT = ROOT / "src/kampus/data/osm.ts"
+CAMPUSES = {
+    # the boundary: a closed way by name, or a multipolygon relation by id; `own` names buildings of the campus outside it
+    "itb": dict(osm="referensi/osm/itb.osm", out="src/kampus/data/osm.ts", origin=(-6.8912, 107.6104),
+                area=(-340.0, -380.0, 340.0, 620.0), boundary="Institut Teknologi Bandung", own=r"ITB|Sasana Budaya Ganesha|Salman",
+                title="Kampus ITB Ganesha"),
+    # bbox 112.6075,-7.9595,112.6215,-7.9443
+    "ub": dict(osm="referensi/osm/ub.osm", out="src/kampus/data/ub/osm.ts", origin=(-7.9519, 112.6145),
+               area=(-520.0, -600.0, 520.0, 600.0), boundary=18177367, own=r"\bUB\b|Brawijaya", title="Kampus Universitas Brawijaya, Malang"),
+}
+KEY = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in CAMPUSES else "itb"
+CFG = CAMPUSES[KEY]
+args = [a for a in sys.argv[1:] if a not in CAMPUSES]
+OSM = Path(args[0]) if args else ROOT / CFG["osm"]
+OUT = ROOT / CFG["out"]
 
-LAT0, LON0 = -6.8912, 107.6104
-AREA = (-340.0, -380.0, 340.0, 620.0)      # xmin, ymin, xmax, ymax (m)
+LAT0, LON0 = CFG["origin"]
+AREA = CFG["area"]      # xmin, ymin, xmax, ymax (m)
 
 t = ET.parse(OSM).getroot()
 nodes, node_tags = {}, {}
@@ -51,8 +66,27 @@ def ring(refs):
     p = pts(refs[:-1])
     return p if area_of(p) > 0 else p[::-1]
 
-# the campus boundary (the ITB polygon)
-campus = next(ring(refs) for _, tg, refs in ways if tg.get("name") == "Institut Teknologi Bandung" and closed(refs))
+# the campus boundary: a named closed way, or a relation's outer ways joined end to end
+def joined(parts):
+    parts = [list(p) for p in parts]
+    out = parts.pop(0)
+    while parts:
+        for i, p in enumerate(parts):
+            if p[0] == out[-1]: out += p[1:]
+            elif p[-1] == out[-1]: out += p[::-1][1:]
+            else: continue
+            parts.pop(i); break
+        else: raise SystemExit("batas kampus tidak tersambung")
+    return out
+if isinstance(CFG["boundary"], int):
+    rel = next(r for r in t.iter("relation") if r.get("id") == str(CFG["boundary"]))
+    byid = {wid: refs for wid, _, refs in ways}
+    outer = [byid[m.get("ref")] for m in rel.iter("member") if m.get("type") == "way" and m.get("role") == "outer"]
+    # outer rings each closed on their own (the main campus and small plots): take the largest
+    rings = [ring(o) for o in outer if closed(o)] or [ring(joined(outer))]
+    campus = max(rings, key=lambda p: abs(area_of(p)))
+else:
+    campus = next(ring(refs) for _, tg, refs in ways if tg.get("name") == CFG["boundary"] and closed(refs))
 
 def kind_of(tg, name, on_campus):
     b, a = tg.get("building", ""), tg.get("amenity", "")
@@ -74,14 +108,30 @@ def kind_of(tg, name, on_campus):
     if on_campus: return "kampus"
     return "rumah" if b in ("yes", "") else "lain"
 
+# buildings drawn as multipolygon relations (the outline only: courtyards are not cut out)
+byid = {wid: refs for wid, _, refs in ways}
+shapes = [(wid, tg, refs) for wid, tg, refs in ways if closed(refs)]
+for rel in t.iter("relation"):
+    tg = {x.get("k"): x.get("v") for x in rel.iter("tag")}
+    if "building" not in tg: continue
+    outer = [byid[m.get("ref")] for m in rel.iter("member") if m.get("type") == "way" and m.get("role") == "outer" and m.get("ref") in byid]
+    if not outer: continue
+    rings = [o for o in outer if closed(o)]
+    open_parts = [o for o in outer if not closed(o)]
+    if open_parts:
+        try: rings.append(joined(open_parts))
+        except SystemExit: pass
+    for k, refs in enumerate(rings):
+        shapes.append((rel.get("id") if k == 0 else f"{rel.get('id')}{k}", tg, refs))
+
 buildings = []
-for wid, tg, refs in ways:
-    if "building" not in tg or not closed(refs) or tg.get("building") in ("roof", "construction", "ruins"): continue
+for wid, tg, refs in shapes:
+    if "building" not in tg or tg.get("building") in ("roof", "construction", "ruins"): continue
     p = ring(refs)
     c = centroid(p)
     if not inside(c) or abs(area_of(p)) < 6: continue
     name = tg.get("name", "")
-    on = pip(c[0], c[1], campus) or bool(re.search(r"ITB|Sasana Budaya Ganesha|Salman", name))
+    on = pip(c[0], c[1], campus) or bool(re.search(CFG["own"], name))
     lv = tg.get("building:levels")
     try: levels = max(1, min(20, int(float(lv)))) if lv else 0
     except ValueError: levels = 0
@@ -134,8 +184,8 @@ for wid, tg, refs in ways:
     if tg.get("name"): road["n"] = tg["name"]
     if tg.get("covered") == "yes" or hw == "corridor": road["c"] = 1
     roads.append(road)
-# Boulevard ITB: the main axis from the gate on Jl. Ganesha north to the Campus Center (a footpath OSM leaves unnamed)
-for r in roads:
+# Boulevard ITB: the main axis (ITB only) from the gate on Jl. Ganesha north to the Campus Center (a footpath OSM leaves unnamed)
+for r in roads if KEY == "itb" else []:
     xs = [q[0] for q in r["p"]]
     if r["k"] in ("footway", "pedestrian") and max(abs(x) for x in xs) < 8 and not r.get("n"): r["n"] = "Boulevard ITB"
 
@@ -164,11 +214,11 @@ data = {
 OUT.parent.mkdir(parents=True, exist_ok=True)
 text = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
 OUT.write_text(f"""/**
- * Kampus ITB Ganesha dan sekitarnya dari OpenStreetMap (c) kontributor OpenStreetMap, ODbL.
- * Dibuat oleh `alat-itb/kampus.py`: jangan diedit tangan, jalankan ulang skripnya.
+ * {CFG["title"]} dan sekitarnya dari OpenStreetMap (c) kontributor OpenStreetMap, ODbL.
+ * Dibuat oleh `alat-itb/kampus.py {KEY}`: jangan diedit tangan, jalankan ulang skripnya.
  * Satuan meter; x ke timur, y ke utara; titik nol di tengah kampus.
  */
-import type {{ OsmCampus }} from "../types.ts"
+import type {{ OsmCampus }} from "{'../types.ts' if KEY == 'itb' else '../../types.ts'}"
 
 export const OSM_CAMPUS: OsmCampus = JSON.parse({json.dumps(text, ensure_ascii=False)})
 """)
